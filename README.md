@@ -63,12 +63,15 @@ A limitação conhecida do SQLite é permitir apenas uma escrita por vez, o que 
 ```
 ufca_ads_projeto_integrado_escola_reusar/
 ├── README.md                            # Documentação do projeto
+├── LICENSE                              # Licença do projeto
 ├── requirements.txt                     # Dependências Python (pip install -r)
+├── Dockerfile                           # Build da imagem Docker (usado na CI)
 ├── escola_reusar.db                     # Banco SQLite - GERADO automaticamente, não versionado
-├── exemplo-uso/                         # Prints do sistema usados neste README
+├── .github/workflows/ci-pipeline.yml    # Esteira de integração contínua (CI)
+├── docs/
+│   └── exemplo-uso/                     # Prints do sistema usados neste README
 ├── src/
 │   ├── main.py                          # Servidor FastAPI: todas as rotas da aplicação
-│   ├── index.html                       # Página inicial (landing)
 │   ├── config/
 │   │   ├── database.py                  # Onde o banco fica e como abrir a conexão
 │   │   └── schema.sql                   # Projeto físico: criação das tabelas em SQL
@@ -84,25 +87,26 @@ ufca_ads_projeto_integrado_escola_reusar/
 │   │   ├── material_escolar.py
 │   │   ├── pedido_doacao.py
 │   │   └── pedido_material.py
-│   ├── paginas/                         # Demais telas da aplicação
-│   │   ├── login.html                   # Login
-│   │   ├── cadastro.html                # Cadastro de usuário
-│   │   ├── lista-pedidos.html           # Feed geral de pedidos
-│   │   ├── meus-pedidos.html            # Pedidos do usuário logado
-│   │   ├── criacao-pedidos.html         # Criação de pedido de doação
-│   │   ├── detalhe-pedido.html          # Detalhe de um pedido
-│   │   └── perfil.html                  # Perfil do usuário
-│   ├── css/
-│   │   ├── base.css                     # Estilos COMPARTILHADOS: reset, cabeçalho e rodapé
-│   │   ├── index.css                    # Estilos da landing
-│   │   ├── login-cadastro.css           # Estilos das telas de login e cadastro
-│   │   ├── pedidos.css                  # Estilos das telas de pedidos
-│   │   ├── detalhe-criacao-pedidos.css  # Estilos do detalhe e da criação de pedido
-│   │   └── perfil.css                   # Estilos da tela de perfil
-│   └── imgs/                            # Logo e ilustrações
-└── tests/                               # Testes das classes de domínio
-    ├── teste_usuario.py
-    └── teste_doacao.py
+│   └── static/                          # Front-end servido pelo FastAPI
+│       ├── index.html                   # Página inicial (landing)
+│       ├── paginas/                     # Demais telas da aplicação
+│       │   ├── login.html               # Login
+│       │   ├── cadastro.html            # Cadastro de usuário
+│       │   ├── lista-pedidos.html       # Feed geral de pedidos
+│       │   ├── meus-pedidos.html        # Pedidos do usuário logado
+│       │   ├── criacao-pedidos.html     # Criação de pedido de doação
+│       │   ├── detalhe-pedido.html      # Detalhe de um pedido
+│       │   └── perfil.html              # Perfil do usuário
+│       ├── css/
+│       │   ├── base.css                 # Estilos COMPARTILHADOS: reset, cabeçalho e rodapé
+│       │   ├── index.css                # Estilos da landing
+│       │   ├── login-cadastro.css       # Estilos das telas de login e cadastro
+│       │   ├── pedidos.css              # Estilos das telas de pedidos
+│       │   ├── detalhe-criacao-pedidos.css # Estilos do detalhe e da criação de pedido
+│       │   └── perfil.css               # Estilos da tela de perfil
+│       └── imgs/                        # Logo e ilustrações
+└── tests/                               # Testes automatizados (pytest)
+    └── test_seguranca.py                # Testes do hash e verificação de senha
 ```
 
 ### 🧱 Organização em camadas
@@ -285,22 +289,22 @@ atualizar a página reenvie o formulário e crie um cadastro duplicado.
 
 ### 🖼️ Imagens do sistema
  - Tela inicial
-![Tela inicial](/exemplo-uso/img1.png)
+![Tela inicial](/docs/exemplo-uso/img1.png)
 
 - Tela de cadastro
-![Tela de cadastro](image.png)
+![Tela de cadastro](/docs/exemplo-uso/cadastro.png)
 
  - Tela de login
-![Tela de login](/exemplo-uso/img2.png)
+![Tela de login](/docs/exemplo-uso/img2.png)
 
  - Tela de lista de pedidos
-![Tela de lista de pedidos](/exemplo-uso/img3.png)
+![Tela de lista de pedidos](/docs/exemplo-uso/img3.png)
 
  - Tela de detalhes do pedido
-![Tela de detalhes do pedido](/exemplo-uso/img4.png)
+![Tela de detalhes do pedido](/docs/exemplo-uso/img4.png)
 
  - Tela de perfil do usuário
-![Tela de perfil do usuário](/exemplo-uso/img5.png)
+![Tela de perfil do usuário](/docs/exemplo-uso/img5.png)
 
 
 

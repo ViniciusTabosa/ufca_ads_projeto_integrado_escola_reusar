@@ -23,6 +23,9 @@ from src.utils.seguranca import verificar_senha
 # local src
 PASTA_SRC = Path(__file__).resolve().parent
 
+# Front-end (HTML, CSS e imagens)
+PASTA_STATIC = PASTA_SRC / "static"
+
 # objeto da aplicação
 app = FastAPI(title="Escola Reusar")
 
@@ -31,16 +34,16 @@ criar_banco()
 
 
 # Arquivos estáticos: CSS, imagens e as páginas HTML.
-app.mount("/css", StaticFiles(directory=PASTA_SRC / "css"), name="css")
-app.mount("/imgs", StaticFiles(directory=PASTA_SRC / "imgs"), name="imgs")
-app.mount("/paginas", StaticFiles(directory=PASTA_SRC / "paginas"), name="paginas")
+app.mount("/css", StaticFiles(directory=PASTA_STATIC / "css"), name="css")
+app.mount("/imgs", StaticFiles(directory=PASTA_STATIC / "imgs"), name="imgs")
+app.mount("/paginas", StaticFiles(directory=PASTA_STATIC / "paginas"), name="paginas")
 
 
 # Rotas
 @app.get("/")
 def pagina_inicial():
     """Entrega a landing page do projeto."""
-    return FileResponse(PASTA_SRC / "index.html")
+    return FileResponse(PASTA_STATIC / "index.html")
 
 
 @app.post("/cadastro")
