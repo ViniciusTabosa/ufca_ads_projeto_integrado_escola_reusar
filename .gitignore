@@ -210,3 +210,5 @@ __marimo__/
 
 # Banco de dados SQLite (gerado a partir de src/config/schema.sql)
 *.db
+/sprint2.md
+/learning.md
