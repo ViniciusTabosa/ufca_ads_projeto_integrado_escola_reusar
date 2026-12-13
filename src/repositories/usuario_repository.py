@@ -31,7 +31,7 @@ def listar_usuarios() -> list[dict]:
     conexao = conectar()
     try:
         linhas = conexao.execute(
-            "SELECT id_usuario, nome, email, tipo_perfil FROM usuario ORDER BY id"
+            "SELECT id_usuario, nome, email, tipo_perfil FROM usuario ORDER BY id_usuario"
         ).fetchall()
         return [dict(linha) for linha in linhas]
     finally:
