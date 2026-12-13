@@ -39,7 +39,7 @@
 
     <main class="bloco-pedidos">       
         <h1>Criar pedido</h1> 
-        <form action="" method="post">                
+        <form id="form-pedido">
             <div class="campo-form">
                 <label for="titulo-pedido">Título do pedido:</label>
                 <input type="text" id="titulo-pedido" class="campo-entrada-titulo" placeholder="Digite o título do pedido"/>
@@ -56,9 +56,25 @@
             </div>           
 
             <div class="campo-form">
-                <label for="lista-materiais">Lista de materiais:</label>
-                <textarea id="lista-materiais" class="campo-entrada-textarea" placeholder="Descreva os materiais solicitados"></textarea>                
-            </div>    
+                <span class="titulo-campo">Materiais:</span>
+                <div id="lista-materiais"></div>
+                <button type="button" id="btn-adicionar-material" class="btn-adicionar">+ Adicionar material</button>
+            </div>
+
+            <!-- Modelo de um material. O JavaScript copia este bloco a cada "+ Adicionar material". -->
+            <template id="modelo-material">
+                <div class="material">
+                    <input type="text" class="campo-entrada-titulo material-nome" placeholder="Nome (ex.: Caderno)" required/>
+                    <input type="text" class="campo-entrada-titulo material-descricao" placeholder="Descrição (ex.: 10 matérias)" required/>
+                    <select class="campo-entrada-titulo material-estado">
+                        <option value="Novo">Novo</option>
+                        <option value="Pouco Usado">Pouco Usado</option>
+                        <option value="Desgastado">Desgastado</option>
+                    </select>
+                    <input type="number" class="campo-entrada-titulo material-quantidade" min="1" value="1" required/>
+                    <button type="button" class="btn-remover" title="Remover material">✕</button>
+                </div>
+            </template>
 
             <div class="campo-form">
                 <span class="titulo-campo">Seleção de imagens</span>
@@ -68,9 +84,82 @@
                 <input type="file" id="upload-image" accept="image/*" multiple>                    
             </div>     
 
-            <button class="btn-publicar" type="submit">Publicar pedido</button>   
-        </form>   
-    </main>   
+            <p id="mensagem-form" class="mensagem-form"></p>
+
+            <button class="btn-publicar" type="submit">Publicar pedido</button>
+        </form>
+    </main>
+
+    <script>
+        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
+        // então todo pedido é criado pelo usuário 1 (precisa ser um Recebedor).
+        const ID_USUARIO = 1;
+
+        const listaMateriais = document.getElementById("lista-materiais");
+        const modeloMaterial = document.getElementById("modelo-material");
+        const mensagem = document.getElementById("mensagem-form");
+
+        // Cria uma nova linha de material a partir do <template>.
+        function adicionarMaterial() {
+            const linha = modeloMaterial.content.cloneNode(true);
+            linha.querySelector(".btn-remover").addEventListener("click", (evento) => {
+                // Mantém pelo menos um material na tela.
+                if (listaMateriais.children.length > 1) {
+                    evento.target.closest(".material").remove();
+                }
+            });
+            listaMateriais.appendChild(linha);
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            mensagem.textContent = texto;
+            mensagem.className = "mensagem-form " + tipo;
+        }
+
+        document.getElementById("btn-adicionar-material").addEventListener("click", adicionarMaterial);
+        adicionarMaterial();
+
+        document.getElementById("form-pedido").addEventListener("submit", async (evento) => {
+            evento.preventDefault(); 
+
+            
+            const materiais = [...listaMateriais.querySelectorAll(".material")].map((linha) => ({
+                nome: linha.querySelector(".material-nome").value,
+                descricao: linha.querySelector(".material-descricao").value,
+                estado_conservacao: linha.querySelector(".material-estado").value,
+                qtd_disponivel: parseInt(linha.querySelector(".material-quantidade").value),
+            }));
+
+            const pedido = {
+                id_usuario: ID_USUARIO,
+                titulo: document.getElementById("titulo-pedido").value,
+                descricao: document.getElementById("descricao-pedido").value,
+                materiais: materiais,
+            };
+
+            try {
+                const resposta = await fetch("/pedidos", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(pedido),
+                });
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    mostrarMensagem(`Pedido nº ${dados.id_pedido} criado com sucesso!`, "sucesso");
+                    evento.target.reset();
+                    listaMateriais.innerHTML = "";
+                    adicionarMaterial();
+                } else {                    
+                    const erro = Array.isArray(dados.detail) ? "Verifique os campos preenchidos." : dados.detail;
+                    mostrarMensagem(erro, "erro");
+                }
+            } catch {
+                mostrarMensagem("Não foi possível falar com o servidor.", "erro");
+            }
+        });
+    </script>
+
 
     <footer>
         <p>Code by: <a href="https://github.com/ViniciusTabosa/ufca_ads_escolar_reusar_front-end" target="_blank">PISociety</a></p>

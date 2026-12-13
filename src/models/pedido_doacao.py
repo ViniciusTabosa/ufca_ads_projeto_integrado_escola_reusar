@@ -1,10 +1,11 @@
 from datetime import date
 from src.models.pedido_material import MateriaisPedido
+from uuid import uuid4
 
 class PedidoDoacao:
-    def __init__(self, usuario, titulo, descricao, materiais: MateriaisPedido):
+    def __init__(self, id_usuario, titulo, descricao, materiais: MateriaisPedido):        
         data = date.today()
-        self.__recebedor = usuario
+        self.__recebedor = id_usuario
         if (not isinstance(titulo, str)) or (not titulo.strip()):
             raise ValueError('Título inválido')
         else:

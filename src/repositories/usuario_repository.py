@@ -36,3 +36,4 @@ def listar_usuarios() -> list[dict]:
         return [dict(linha) for linha in linhas]
     finally:
         conexao.close()
+

@@ -190,6 +190,68 @@ a {
     filter: brightness(0.96);
 }
 
+/* Pedidos carregados da API (Meus pedidos) */
+.lista-pedidos .pedido {
+    cursor: pointer;
+}
+
+.lista-pedidos {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.pedido-info h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.pedido-info p span {
+    display: block;
+}
+
+.pedido-materiais {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+.pedido-data {
+    margin-top: 6px;
+    font-size: 0.7rem;
+    color: #777;
+}
+
+.status-pedido {
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+
+.status-pedido.aberto {
+    background-color: #D9F9EF;
+    color: #1e7a5c;
+}
+
+.status-pedido.atendido {
+    background-color: #E0E0E0;
+    color: #555;
+}
+
+.mensagem-lista {
+    font-size: 0.85rem;
+    color: #777;
+}
+
+.mensagem-lista a {
+    color: #1e7a5c;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 /* Botão "Mostrar mais" */
 .botao-mais {
     align-self:       center;

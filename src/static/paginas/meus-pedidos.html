@@ -40,77 +40,38 @@
 
                 <h2 class="lista-titulo">Meus pedidos:</h2>
 
-                <article class="pedido">
-                    <div class="carrossel">
-                        <div class="carrossel-corpo">
-                            <span>&lt;</span>
-                            <span>&gt;</span>
-                        </div>
-                        <div class="pontos">
-                            <span class="ponto cheio"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                        </div>
-                    </div>
-                    <a class="pedido-info" href="detalhe-pedido.html">
-                        <h3>Pedido 001</h3>
-                        <p>Se hoje é o dia das crianças... Ontem eu disse: o dia da criança é o dia da mãe, dos
-                           pais, das professoras, mas também é o dia dos animais, sempre que você olha uma
-                           criança, há sempre uma figura oculta, que é um cachorro atrás. O que é algo muito
-                           importante!</p>
-                    </a>
-                </article>
-
-                <article class="pedido">
-                    <div class="carrossel">
-                        <div class="carrossel-corpo">
-                            <span>&lt;</span>
-                            <span>&gt;</span>
-                        </div>
-                        <div class="pontos">
-                            <span class="ponto cheio"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                        </div>
-                    </div>
-                    <a class="pedido-info" href="detalhe-pedido.html">
-                        <h3>Pedido 002</h3>
-                        <p>Se hoje é o dia das crianças... Ontem eu disse: o dia da criança é o dia da mãe, dos
-                           pais, das professoras, mas também é o dia dos animais, sempre que você olha uma
-                           criança, há sempre uma figura oculta, que é um cachorro atrás. O que é algo muito
-                           importante!</p>
-                    </a>
-                </article>
-
-                <article class="pedido">
-                    <div class="carrossel">
-                        <div class="carrossel-corpo">
-                            <span>&lt;</span>
-                            <span>&gt;</span>
-                        </div>
-                        <div class="pontos">
-                            <span class="ponto cheio"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                            <span class="ponto"></span>
-                        </div>
-                    </div>
-                    <a class="pedido-info" href="detalhe-pedido.html">
-                        <h3>Pedido 003</h3>
-                        <p>Se hoje é o dia das crianças... Ontem eu disse: o dia da criança é o dia da mãe, dos
-                           pais, das professoras, mas também é o dia dos animais, sempre que você olha uma
-                           criança, há sempre uma figura oculta, que é um cachorro atrás. O que é algo muito
-                           importante!</p>
-                    </a>
-                </article>
-
-                <a class="botao-mais" href="meus-pedidos.html">Mostrar mais</a>
+                <!-- Os pedidos são colocados aqui pelo JavaScript -->
+                <div id="lista-pedidos" class="lista-pedidos"></div>
+                <p id="mensagem-lista" class="mensagem-lista">Carregando pedidos...</p>
             </div>
+
+            <!-- Modelo de um pedido. O JavaScript copia este bloco para cada pedido. -->
+            <template id="modelo-pedido">
+                <article class="pedido">
+                    <div class="carrossel">
+                        <div class="carrossel-corpo">
+                            <span>&lt;</span>
+                            <span>&gt;</span>
+                        </div>
+                        <div class="pontos">
+                            <span class="ponto cheio"></span>
+                            <span class="ponto"></span>
+                            <span class="ponto"></span>
+                        </div>
+                    </div>
+                    <a class="pedido-info">
+                        <h3>
+                            <span class="pedido-titulo"></span>
+                            <span class="status-pedido"></span>
+                        </h3>
+                        <p>
+                            <span class="pedido-descricao"></span>
+                            <span class="pedido-materiais"></span>
+                            <span class="pedido-data"></span>
+                        </p>
+                    </a>
+                </article>
+            </template>
 
             <div class="trilho"><span></span></div>
         </section>
@@ -120,6 +81,62 @@
     <footer>
         <p>Code by: <a href="https://github.com/ViniciusTabosa/ufca_ads_escolar_reusar_front-end" target="_blank">PISociety</a></p>
     </footer>
+
+    <script>
+        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
+        // então a página mostra sempre os pedidos do usuário 1.
+        const ID_USUARIO = 1;
+
+        const listaPedidos = document.getElementById("lista-pedidos");
+        const modeloPedido = document.getElementById("modelo-pedido");
+        const mensagem = document.getElementById("mensagem-lista");
+
+        // Monta um cartão de pedido a partir do <template>.
+        // textContent (e não innerHTML) evita que um texto digitado vire código na página.
+        function criarCartao(pedido) {
+            const cartao = modeloPedido.content.cloneNode(true);
+            const nomesMateriais = pedido.materiais
+                .map((m) => `${m.nome} (${m.quantidade_disponivel})`)
+                .join(", ");
+
+            const linkDetalhe = `detalhe-pedido.html?id=${pedido.id_pedido}`;
+            cartao.querySelector(".pedido-info").href = linkDetalhe;
+            // O cartão inteiro (inclusive a caixa de fotos) abre o detalhe, não só o texto.
+            cartao.querySelector(".pedido").addEventListener("click", () => {
+                location.href = linkDetalhe;
+            });
+            cartao.querySelector(".pedido-titulo").textContent = pedido.titulo;
+            cartao.querySelector(".status-pedido").textContent = pedido.status_pedido;
+            cartao.querySelector(".status-pedido").classList.add(pedido.status_pedido.toLowerCase());
+            cartao.querySelector(".pedido-descricao").textContent = pedido.descricao;
+            cartao.querySelector(".pedido-materiais").textContent = "Materiais: " + nomesMateriais;
+            cartao.querySelector(".pedido-data").textContent = "Criado em " + pedido.data_pedido;
+            return cartao;
+        }
+
+        async function carregarPedidos() {
+            try {
+                const resposta = await fetch(`/pedidos?id_usuario=${ID_USUARIO}`);
+                const dados = await resposta.json();
+
+                if (!resposta.ok) {
+                    mensagem.textContent = dados.detail;
+                    return;
+                }
+                if (dados.length === 0) {
+                    mensagem.innerHTML = 'Você ainda não fez nenhum pedido. <a href="criacao-pedidos.html">Criar pedido</a>';
+                    return;
+                }
+
+                mensagem.textContent = "";
+                dados.forEach((pedido) => listaPedidos.appendChild(criarCartao(pedido)));
+            } catch {
+                mensagem.textContent = "Não foi possível falar com o servidor.";
+            }
+        }
+
+        carregarPedidos();
+    </script>
 
 </body>
 </html>

@@ -38,27 +38,70 @@
     </header>
 
     <main class="bloco-pedidos">       
-        <h1>Detalhes do pedido</h1> 
-        <form action="" method="post">                
+        <h1>Detalhes do pedido</h1>
+        <p id="mensagem-detalhe" class="mensagem-form">Carregando pedido...</p>
+
+        <!-- Fica escondido até o pedido ser carregado da API -->
+        <form id="form-detalhe" hidden>
             <div class="campo-form">
                 <label for="titulo-pedido">Título do pedido:</label>
-                <input type="text" id="titulo-pedido" class="campo-entrada-titulo" value="Título do pedido" readonly/>
+                <input type="text" id="titulo-pedido" class="campo-entrada-titulo" readonly/>
             </div>
 
-            <div class="campo-form">
-                <label for="endereco-pedido">Endereço:</label>
-                <input type="text" id="endereco-pedido" class="campo-entrada-titulo" value="Endereço de doação" readonly/>
+            <div class="campo-form linha-dupla">
+                <div>
+                    <label for="status-pedido">Status:</label>
+                    <select id="status-pedido" class="campo-entrada-titulo" disabled>
+                        <option value="Aberto">Aberto</option>
+                        <option value="Atendido">Atendido</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="data-pedido">Criado em:</label>
+                    <input type="text" id="data-pedido" class="campo-entrada-titulo" readonly/>
+                </div>
             </div>
 
             <div class="campo-form">
                 <label for="descricao-pedido">Descrição do pedido:</label>
-                <textarea id="descricao-pedido" class="campo-entrada-textarea" readonly>Descrição do pedido</textarea>     
-            </div>           
+                <textarea id="descricao-pedido" class="campo-entrada-textarea" readonly></textarea>
+            </div>
 
             <div class="campo-form">
-                <label for="lista-materiais">Lista de materiais:</label>
-                <textarea id="lista-materiais" class="campo-entrada-textarea" readonly>Materiais solicitados</textarea>                
-            </div>    
+                <span class="titulo-campo">Lista de materiais:</span>
+                <table class="tabela-materiais">
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Descrição</th>
+                            <th>Estado</th>
+                            <th>Qtd.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-materiais"></tbody>
+                </table>
+
+                <!-- Só aparece no modo de edição -->
+                <div id="editar-materiais" hidden>
+                    <div id="lista-materiais"></div>
+                    <button type="button" id="btn-adicionar-material" class="btn-adicionar">+ Adicionar material</button>
+                </div>
+            </div>
+
+            <!-- Modelo de um material editável (igual ao da criação de pedidos) -->
+            <template id="modelo-material">
+                <div class="material">
+                    <input type="text" class="campo-entrada-titulo material-nome" placeholder="Nome (ex.: Caderno)"/>
+                    <input type="text" class="campo-entrada-titulo material-descricao" placeholder="Descrição (ex.: 10 matérias)"/>
+                    <select class="campo-entrada-titulo material-estado">
+                        <option value="Novo">Novo</option>
+                        <option value="Pouco Usado">Pouco Usado</option>
+                        <option value="Desgastado">Desgastado</option>
+                    </select>
+                    <input type="number" class="campo-entrada-titulo material-quantidade" min="1" value="1"/>
+                    <button type="button" class="btn-remover" title="Remover material">✕</button>
+                </div>
+            </template>
 
             <div class="campo-form">
                 <span class="titulo-campo">Imagens de referência</span>
@@ -67,12 +110,209 @@
                 </div>                
             </div>    
 
-            <div class="alinhamento-botoes">                    
-                <a href="lista-pedidos.html" class="btn-publicar btn-secundario">Voltar</a>  
-                <button class="btn-publicar" type="submit">Entrar em contato</button>   
+            <p id="mensagem-acao" class="mensagem-form"></p>
+
+            <!-- Botões do modo de visualização -->
+            <div id="botoes-visualizar" class="alinhamento-botoes">
+                <a href="meus-pedidos.html" id="btn-voltar" class="btn-publicar btn-secundario">Voltar</a>
+                <button id="btn-excluir" class="btn-publicar btn-perigo" type="button" hidden>Excluir</button>
+                <button id="btn-editar" class="btn-publicar" type="button" hidden>Editar</button>
+                <button id="btn-contato" class="btn-publicar" type="button">Entrar em contato</button>
             </div>
-        </form>   
-    </main>   
+
+            <!-- Botões do modo de edição -->
+            <div id="botoes-editar" class="alinhamento-botoes" hidden>
+                <button id="btn-cancelar" class="btn-publicar btn-secundario" type="button">Cancelar</button>
+                <button id="btn-salvar" class="btn-publicar" type="button">Salvar alterações</button>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
+        // então o usuário "logado" é sempre o 1 (o mesmo da criação de pedidos).
+        const ID_USUARIO = 1;
+
+        const ID_PEDIDO = new URLSearchParams(location.search).get("id"); // detalhe-pedido.html?id=3
+        const mensagem = document.getElementById("mensagem-detalhe");
+        const mensagemAcao = document.getElementById("mensagem-acao");
+        const formulario = document.getElementById("form-detalhe");
+        const campoTitulo = document.getElementById("titulo-pedido");
+        const campoStatus = document.getElementById("status-pedido");
+        const campoDescricao = document.getElementById("descricao-pedido");
+        const listaMateriais = document.getElementById("lista-materiais");
+        const modeloMaterial = document.getElementById("modelo-material");
+
+        let pedidoAtual = null; // guarda o pedido carregado, para o "Cancelar" voltar a ele
+
+        function mostrarMensagemAcao(texto, tipo) {
+            mensagemAcao.textContent = texto;
+            mensagemAcao.className = "mensagem-form " + tipo;
+        }
+
+        // ---------- Visualização ----------
+
+        function mostrarPedido(pedido) {
+            pedidoAtual = pedido;
+            campoTitulo.value = pedido.titulo;
+            campoStatus.value = pedido.status_pedido;
+            document.getElementById("data-pedido").value = pedido.data_pedido;
+            campoDescricao.value = pedido.descricao;
+
+            const corpo = document.getElementById("corpo-materiais");
+            corpo.innerHTML = "";
+            pedido.materiais.forEach((material) => {
+                const linha = corpo.insertRow();
+                // textContent evita que um texto digitado vire código na página.
+                [material.nome, material.descricao, material.estado_conservacao, material.quantidade_disponivel]
+                    .forEach((valor) => { linha.insertCell().textContent = valor; });
+            });
+
+            // Editar/Excluir só para o dono do pedido; "Entrar em contato" só para os outros.
+            const ehDono = pedido.id_usuario === ID_USUARIO;
+            document.getElementById("btn-editar").hidden = !ehDono;
+            document.getElementById("btn-excluir").hidden = !ehDono;
+            document.getElementById("btn-contato").hidden = ehDono;
+
+            document.title = `${pedido.titulo} - Escola Reusar`;
+            mensagem.textContent = "";
+            formulario.hidden = false;
+        }
+
+        async function carregarPedido() {
+            if (!ID_PEDIDO) {
+                mensagem.textContent = "Nenhum pedido foi informado.";
+                return;
+            }
+
+            try {
+                const resposta = await fetch(`/pedidos/${encodeURIComponent(ID_PEDIDO)}`);
+                const dados = await resposta.json();
+                if (resposta.ok) {
+                    mostrarPedido(dados);
+                } else {
+                    mensagem.textContent = resposta.status === 404 ? "Pedido não encontrado." : "Não foi possível carregar o pedido.";
+                }
+            } catch {
+                mensagem.textContent = "Não foi possível falar com o servidor.";
+            }
+        }
+
+        // ---------- Edição ----------
+
+        function adicionarMaterial(material) {
+            const linha = modeloMaterial.content.cloneNode(true);
+            if (material) {
+                linha.querySelector(".material-nome").value = material.nome;
+                linha.querySelector(".material-descricao").value = material.descricao;
+                linha.querySelector(".material-estado").value = material.estado_conservacao;
+                linha.querySelector(".material-quantidade").value = material.quantidade_disponivel;
+            }
+            linha.querySelector(".btn-remover").addEventListener("click", (evento) => {
+                if (listaMateriais.children.length > 1) { // mantém pelo menos um material
+                    evento.target.closest(".material").remove();
+                }
+            });
+            listaMateriais.appendChild(linha);
+        }
+
+        // Liga ou desliga o modo de edição: campos editáveis, tabela vira linhas editáveis, troca os botões.
+        function modoEdicao(ligado) {
+            campoTitulo.readOnly = !ligado;
+            campoDescricao.readOnly = !ligado;
+            campoStatus.disabled = !ligado;
+            document.querySelector(".tabela-materiais").hidden = ligado;
+            document.getElementById("editar-materiais").hidden = !ligado;
+            document.getElementById("botoes-visualizar").hidden = ligado;
+            document.getElementById("botoes-editar").hidden = !ligado;
+
+            if (ligado) {
+                listaMateriais.innerHTML = "";
+                pedidoAtual.materiais.forEach((material) => adicionarMaterial(material));
+                campoTitulo.focus();
+            }
+        }
+
+        async function salvarAlteracoes() {
+            // Mesmo formato do RequestAtualizarPedido da API.
+            const dados = {
+                titulo: campoTitulo.value,
+                descricao: campoDescricao.value,
+                status_pedido: campoStatus.value,
+                materiais: [...listaMateriais.querySelectorAll(".material")].map((linha) => ({
+                    nome: linha.querySelector(".material-nome").value,
+                    descricao: linha.querySelector(".material-descricao").value,
+                    estado_conservacao: linha.querySelector(".material-estado").value,
+                    qtd_disponivel: parseInt(linha.querySelector(".material-quantidade").value),
+                })),
+            };
+
+            try {
+                const resposta = await fetch(`/pedidos/${encodeURIComponent(ID_PEDIDO)}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(dados),
+                });
+                const retorno = await resposta.json();
+
+                if (resposta.ok) {
+                    modoEdicao(false);
+                    mostrarPedido(retorno); // a API devolve o pedido já atualizado
+                    mostrarMensagemAcao("Pedido atualizado com sucesso!", "sucesso");
+                } else {
+                    // "detail" vem como texto (nossos erros) ou como lista (erros do FastAPI).
+                    const erro = Array.isArray(retorno.detail) ? "Verifique os campos preenchidos." : retorno.detail;
+                    mostrarMensagemAcao(erro, "erro");
+                }
+            } catch {
+                mostrarMensagemAcao("Não foi possível falar com o servidor.", "erro");
+            }
+        }
+
+        // ---------- Exclusão ----------
+
+        async function excluirPedido() {
+            if (!confirm(`Excluir o pedido "${pedidoAtual.titulo}"? Essa ação não pode ser desfeita.`)) {
+                return;
+            }
+
+            try {
+                const resposta = await fetch(`/pedidos/${encodeURIComponent(ID_PEDIDO)}`, { method: "DELETE" });
+                if (resposta.ok) {
+                    location.href = "meus-pedidos.html"; // o pedido não existe mais, volta para a lista
+                } else {
+                    mostrarMensagemAcao("Não foi possível excluir o pedido.", "erro");
+                }
+            } catch {
+                mostrarMensagemAcao("Não foi possível falar com o servidor.", "erro");
+            }
+        }
+
+        // ---------- Botões ----------
+
+        // Volta para a página anterior (Meus pedidos ou Área de pedidos).
+        // Se a página foi aberta direto, o link continua indo para Meus pedidos.
+        document.getElementById("btn-voltar").addEventListener("click", (evento) => {
+            if (history.length > 1) {
+                evento.preventDefault();
+                history.back();
+            }
+        });
+        document.getElementById("btn-editar").addEventListener("click", () => {
+            mostrarMensagemAcao("", "");
+            modoEdicao(true);
+        });
+        document.getElementById("btn-cancelar").addEventListener("click", () => {
+            modoEdicao(false);
+            mostrarPedido(pedidoAtual); // desfaz o que foi digitado
+            mostrarMensagemAcao("", "");
+        });
+        document.getElementById("btn-salvar").addEventListener("click", salvarAlteracoes);
+        document.getElementById("btn-adicionar-material").addEventListener("click", () => adicionarMaterial());
+        document.getElementById("btn-excluir").addEventListener("click", excluirPedido);
+
+        carregarPedido();
+    </script>
 
     <footer>
         <p>Code by: <a href="https://github.com/ViniciusTabosa/ufca_ads_escolar_reusar_front-end" target="_blank">PISociety</a></p>
