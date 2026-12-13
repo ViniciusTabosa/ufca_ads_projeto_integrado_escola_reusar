@@ -7,6 +7,7 @@ from src.config.settings import SECRET_KEY, ALGORITHM, EXPIRA_MINUTOS
 NOME_COOKIE = "access_token"
 
 def criar_token(id_usuario: int) -> str:
+    """Cria o token que vai ser usado para retornar o id do usuário logado"""
     payload = {
         "sub": str(id_usuario),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=EXPIRA_MINUTOS),
@@ -27,6 +28,7 @@ def redirecionar_logado(url: str, usuario_id: int) -> RedirectResponse:
     return resposta
 
 def get_usuario_logado_id(request: Request) -> int:
+    """Retorna o id do usuário logado atual"""
     token = request.cookies.get(NOME_COOKIE)
     if not token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Não autenticado")

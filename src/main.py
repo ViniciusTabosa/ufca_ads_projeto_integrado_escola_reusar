@@ -104,6 +104,12 @@ def cadastrar_usuario(
 
 @app.get("/usuario/me")
 def meu_perfil(id_usuario: int = Depends(get_usuario_logado_id)):
+    """Retorna o id do usuário logado atual.
+
+    O id vem da dependência get_usuario_logado_id que lê o cookie
+    com o token, valida a assinatura e extrai o id de dentro dele. Se não
+    houver token válido, a rota responde 401 antes de executar o código.
+    """
     usuario = buscar_por_id(id_usuario)
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
@@ -116,6 +122,13 @@ def editar_usuario(
     senha: str | None = Form(None),  # opcional: só troca se vier preenchida
     id_usuario: int = Depends(get_usuario_logado_id),
 ):
+    """Atualiza os dados do usuário logado de acordo com o id atual.
+
+    Nome e e-mail são obrigatórios. A senha é opcional: somente é gravada
+    uma nova senha quando um valor é passado no campo, a nova senha é gravada
+    com um novo hash. Como o id vem do token, cada pessoa só consegue editar
+    a própria conta. Se o e-mail já pertencer a outra conta, retorna o código 400.
+    """
     try:
         encontrado = atualizar_usuario(id_usuario, nome, email, senha or None)
     except sqlite3.IntegrityError:
@@ -128,6 +141,12 @@ def editar_usuario(
 
 @app.delete("/usuario/me")
 def excluir_conta(id_usuario: int = Depends(get_usuario_logado_id)):
+    """Exclui a conta do usuário atual e encerra a sessão.
+
+    Remove o registro do banco usando o id do token e apaga o cookie de
+    login na resposta que recebe o código 204, para o navegador não continuar enviando
+    um token de um usuário que não existe mais.
+    """
     if not excluir_usuario(id_usuario):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     resposta = Response(status_code=204)
@@ -136,6 +155,11 @@ def excluir_conta(id_usuario: int = Depends(get_usuario_logado_id)):
 
 @app.post("/logout")
 def fazer_logout():
+    """Encerra a sessão do usuário.
+
+    O login é guardado em um cookie com o token, então sair significa
+    apagar esse cookie. Depois disso, redireciona para a página inicial.
+    """
     resposta = RedirectResponse(url="/", status_code=303)
     resposta.delete_cookie(NOME_COOKIE)
     return resposta
