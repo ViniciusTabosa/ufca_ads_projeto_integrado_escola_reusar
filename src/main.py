@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI, Form, HTTPException, APIRouter, Response, Depends
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from src.config.database import criar_banco
 from src.repositories.usuario_repository import (
@@ -67,10 +68,63 @@ def fazer_login(email: str = Form(...), senha: str = Form(...)):
     return redirecionar_logado("/paginas/lista-pedidos.html", usuario["id_usuario"])
 
 
-@app.get("/usuarios")
+class UsuarioResponse(BaseModel):
+    """Modelo de resposta pública de um usuário (sem expor a senha)."""
+
+    id_usuario: int = Field(..., examples=[1], description="ID único do usuário")
+    nome: str = Field(..., examples=["Pablo"], description="Nome completo")
+    email: str = Field(
+        ..., examples=["pablo@email.com"], description="E-mail cadastrado"
+    )
+    tipo_perfil: str = Field(
+        ...,
+        examples=["Recebedor"],
+        description="Tipo de perfil: 'Doador' ou 'Recebedor'",
+    )
+
+
+@app.get(
+    "/usuarios",
+    tags=["Usuários"],
+    summary="Listar todos os usuários",
+    response_model=list[UsuarioResponse],
+    status_code=200,
+)
 def usuarios():
-    """Lista os usuários gravados no banco. Serve para conferir o cadastro."""
+    """Retorna a lista de todos os usuários cadastrados no banco.
+
+    Por segurança, o campo `senha` nunca é incluído na resposta.
+    """
     return listar_usuarios()
+
+
+@app.get(
+    "/usuarios/{id_usuario}",
+    tags=["Usuários"],
+    summary="Buscar usuário por ID",
+    response_model=UsuarioResponse,
+    status_code=200,
+    responses={
+        404: {
+            "description": "Usuário não encontrado",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Usuário não encontrado"}
+                }
+            },
+        }
+    },
+)
+def get_usuario_by_id(id_usuario: int):
+    """Busca um usuário específico pelo seu `id_usuario`.
+
+    Retorna **200 OK** com os dados públicos do usuário ou **404 Not Found**
+    caso o ID informado não exista no banco.
+    """
+    usuario = buscar_por_id(id_usuario)
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    return usuario
 
 
 @app.get("/status")
