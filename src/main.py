@@ -8,7 +8,7 @@ recebendo requisições e devolvendo respostas.
 import sqlite3
 from pathlib import Path
 
-from fastapi import FastAPI, Form, HTTPException
+from fastapi import FastAPI, Form, HTTPException, APIRouter, Response, Depends
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -17,8 +17,12 @@ from src.repositories.usuario_repository import (
     buscar_por_email,
     listar_usuarios,
     salvar_usuario,
+    buscar_por_id,
+    excluir_usuario,
+    atualizar_usuario,
 )
 from src.utils.seguranca import verificar_senha
+from src.utils.auth import NOME_COOKIE, get_usuario_logado_id, redirecionar_logado
 
 # local src
 PASTA_SRC = Path(__file__).resolve().parent
@@ -46,30 +50,6 @@ def pagina_inicial():
     return FileResponse(PASTA_STATIC / "index.html")
 
 
-@app.post("/cadastro")
-def cadastrar_usuario(
-    nome: str = Form(...),
-    email: str = Form(...),
-    senha: str = Form(...),
-    tipo_perfil: str = Form(...),
-):
-    """Recebe o formulário de cadastro e grava o usuário no banco.
-
-    Form(...) diz ao FastAPI: "este valor vem de um campo de formulário
-    HTML, e é obrigatório". O nome do parâmetro tem que ser igual ao
-    atributo name= do <input> na página.
-    """
-    try:
-        salvar_usuario(nome, email, senha, tipo_perfil)
-    except sqlite3.IntegrityError:
-        # A coluna email é UNIQUE: o próprio banco barrou a duplicata.
-        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
-
-    # 303 faz o navegador buscar a próxima página com GET. Se fosse um
-    # redirecionamento comum, atualizar a página reenviaria o formulário.
-    return RedirectResponse(url="/paginas/perfil.html", status_code=303)
-
-
 @app.post("/login")
 def fazer_login(email: str = Form(...), senha: str = Form(...)):
     """Confere e-mail e senha e libera o acesso.
@@ -83,8 +63,8 @@ def fazer_login(email: str = Form(...), senha: str = Form(...)):
     # respostas diferentes revelariam quais e-mails estão cadastrados.
     if usuario is None or not verificar_senha(senha, usuario["senha"]):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
-
-    return RedirectResponse(url="/paginas/lista-pedidos.html", status_code=303)
+    
+    return redirecionar_logado("/paginas/lista-pedidos.html", usuario["id_usuario"])
 
 
 @app.get("/usuarios")
@@ -97,3 +77,65 @@ def usuarios():
 def status():
     """Rota simples para conferir se o servidor está de pé."""
     return {"status": "no ar", "aplicacao": "Escola Reusar"}
+
+
+@app.post("/usuario")
+def cadastrar_usuario(
+    nome: str = Form(...),
+    email: str = Form(...),
+    senha: str = Form(...),
+    tipo_perfil: str = Form(...),
+):
+    """Recebe o formulário de cadastro e grava o usuário no banco.
+
+    Form(...) diz ao FastAPI: "este valor vem de um campo de formulário
+    HTML, e é obrigatório". O nome do parâmetro tem que ser igual ao
+    atributo name= do <input> na página.
+    """
+    try:
+        id_usuario = salvar_usuario(nome, email, senha, tipo_perfil)
+    except sqlite3.IntegrityError:
+        # A coluna email é UNIQUE: o próprio banco barrou a duplicata.
+        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
+
+    # 303 faz o navegador buscar a próxima página com GET. Se fosse um
+    # redirecionamento comum, atualizar a página reenviaria o formulário.
+    return redirecionar_logado("/paginas/perfil.html", id_usuario)
+
+@app.get("/usuario/me")
+def meu_perfil(id_usuario: int = Depends(get_usuario_logado_id)):
+    usuario = buscar_por_id(id_usuario)
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return usuario
+
+@app.put("/usuario/me")
+def editar_usuario(
+    nome: str = Form(...),
+    email: str = Form(...),
+    senha: str | None = Form(None),  # opcional: só troca se vier preenchida
+    id_usuario: int = Depends(get_usuario_logado_id),
+):
+    try:
+        encontrado = atualizar_usuario(id_usuario, nome, email, senha or None)
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
+
+    if not encontrado:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return buscar_por_id(id_usuario)
+
+
+@app.delete("/usuario/me")
+def excluir_conta(id_usuario: int = Depends(get_usuario_logado_id)):
+    if not excluir_usuario(id_usuario):
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    resposta = Response(status_code=204)
+    resposta.delete_cookie(NOME_COOKIE)
+    return resposta
+
+@app.post("/logout")
+def fazer_logout():
+    resposta = RedirectResponse(url="/", status_code=303)
+    resposta.delete_cookie(NOME_COOKIE)
+    return resposta

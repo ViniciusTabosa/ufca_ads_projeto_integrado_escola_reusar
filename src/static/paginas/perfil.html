@@ -30,7 +30,7 @@
         <li><a href="criacao-pedidos.html">Novo pedido</a></li>
         <li><a href="meus-pedidos.html">Meus pedidos</a></li>
         <li><a class="ativo" href="perfil.html">Meu perfil</a></li>
-        <li><a href="/">Sair</a></li>
+        <li><a id="btn-sair">Sair</a></li>
       </ul>
     </nav>
     
@@ -42,31 +42,33 @@
         <img src="../imgs/foto-usuario.png" alt="Foto do usuário">
         <button class="btn-perfil">Alterar imagem</button>
       </div>
+
       <div class="detalhes-perfil">
-        <form action="./" method="post" class="form-perfil">
+        <form action="/usuario" class="form-perfil" id="form-perfil">
           <ul class="info-forms">
             <h2>Detalhes do usuário</h2>
 
-            <li for="inp-nome">Nome: </li>
-            <label for="inp-nome">Saulo Victo</label>
+            <li>Nome: </li>
+            <label for="inp-nome"><p id="inp-nome" name="lblnome"></p></label>
 
-            <li for="inp-nome">Email: </li>
-            <label for="inp-nome">saulovicto@gmail.com</label>
+            <li>Email: </li>
+            <label for="inp-nome"><p id="inp-email" name="lblemail"></p></label>
           </ul>
           <label for="inp-nome" class="label-form">Nome</label>
-          <input type="text" id="inp-nome" placeholder="Alterar nome de usuário">
+          <input type="text" id="inp-nome" name="nome" placeholder="Alterar nome de usuário">
 
           <label for="inp-email" class="label-form">E-mail</label>
-          <input type="text" id="inp-email" placeholder="Novo e-mail">
+          <input type="text" id="inp-email" name="email" placeholder="Novo e-mail">
 
           <label for="inp-senha" class="label-form">Senha</label>
-          <input type="text" id="inp-senha" placeholder="Nova senha">
+          <input type="text" id="inp-senha" name="senha" placeholder="Nova senha">
 
           <label for="inp-confirm" class="label-form">Confirmar senha</label>
           <input type="text" id="inp-confirm" placeholder="Confirmar nova senha">
         </form>
       </div>
-      <button id="btn-salvar-form" class="btn-perfil">Salvar</button>
+      <button id="btn-excluir-form" class="btn-perfil" form="form-perfil">Excluir conta</button>
+      <button type="submit" id="btn-salvar-form" class="btn-perfil" form="form-perfil">Salvar</button>
     </section>
   </main>
 
@@ -74,6 +76,37 @@
     <p>Code by: <a href="https://github.com/ViniciusTabosa/ufca_ads_escolar_reusar_front-end"
         target="_blank">PISociety</a></p>
   </footer>
+  <script>
+    const form = document.getElementById("form-perfil");
+
+    // preenche o formulário ao abrir a página
+    fetch("/usuario/me")
+      .then(r => r.ok ? r.json() : (location.href = "/"))
+      .then(u => {
+        form.nome.value = u.nome;
+        form.email.value = u.email;
+      });
+
+    // envia os dados do formulário
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await fetch("/usuario/me", { method: "PUT", body: new FormData(form) });
+      alert(resp.ok ? "Dados atualizados!" : (await resp.json()).detail);
+    });
+
+    // 
+    document.getElementById("btn-excluir-form").addEventListener("click", async () => {
+      if (!confirm("Tem certeza? Essa ação não pode ser desfeita.")) return;
+      const resp = await fetch("/usuario/me", { method: "DELETE" });
+      if (resp.ok) location.href = "/";
+    });
+
+    document.getElementById("btn-sair").addEventListener("click", async () => {
+      if (!confirm("Deseja sair do Escola Reusar?")) return;
+      const resp = await fetch("/logout", { method: "POST" });
+      if (resp.ok) location.href = "/";
+    });
+  </script>
 </body>
 
 </html>
