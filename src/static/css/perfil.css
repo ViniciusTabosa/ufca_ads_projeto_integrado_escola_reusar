@@ -36,10 +36,10 @@ a {
 
 .info-perfil {
   max-width: 40rem;
-  height: 30rem;
+  height: 31rem;
   display: grid;
   gap: 10px;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 1fr 1fr;
   border: 2px solid var(--cinza-borda);
   padding: 2rem 0 0.5rem 0;
   border-radius: 12px;
@@ -109,10 +109,23 @@ li {
   background-color: var(--verde);
 }
 
-#btn-salvar-form {
+#btn-sair {
+  cursor: pointer;
+}
+
+#btn-salvar-form, #btn-excluir-form{
   grid-column: 1/-1;
   align-self: flex-end;
   width: 100px;
+}
+
+#btn-excluir-form {
+  background-color: var(--cinza-borda);
+  border: 2px solid #980e23c4;
+}
+
+#btn-excluir-form:hover {
+  background-color: #980e23c4;
 }
 
 @media (max-width: 425px) {
