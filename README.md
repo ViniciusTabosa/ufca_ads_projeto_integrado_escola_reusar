@@ -39,6 +39,8 @@ Os dois usuários entram em contato e realizam a doação.
 |---|---|---|
 | **Python 3.13** | Toda a lógica do servidor | Linguagem da disciplina, com biblioteca padrão ampla e leitura simples |
 | **FastAPI** | Servidor web e rotas da aplicação | Escreve pouco código para expor uma rota, valida os dados recebidos automaticamente e gera documentação interativa em `/docs` sem configuração |
+| **Pydantic** | Estruturação e validação dos dados da API | Permite definir os modelos de dados das requisições e respostas, garantindo a validação das informações recebidas |
+| **Swagger UI** | Documentação e testes da API | Permite consultar as rotas, visualizar os parâmetros e realizar requisições diretamente pelo navegador |
 | **Uvicorn** | Servidor que executa a aplicação | Servidor ASGI recomendado pelo próprio FastAPI, com recarregamento automático durante o desenvolvimento |
 | **SQLite** | Banco de dados | Banco embarcado: o banco inteiro é um único arquivo, sem servidor para instalar nem senha para configurar. Isso permite que qualquer pessoa clone o repositório e execute o projeto com um comando. Já vem embutido no Python |
 | **HTML e CSS** | Todas as telas da interface | Base da Web; o CSS foi organizado com um arquivo compartilhado (`base.css`) e arquivos específicos por tela |
@@ -255,6 +257,17 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 - **Interface web responsiva** com 7 telas e navegação entre elas
 - **Classes de domínio** representando cada componente do sistema
 
+#### Novas funcionalidades implementadas
+
+- **Consulta de usuário por identificador** - permite consultar os dados cadastrais de um usuário específico, sem expor o campo de senha.
+- **Gerenciamento de perfil** - permite ao usuário autenticado consultar, atualizar e excluir a própria conta.
+- **Gerenciamento de sessão** - utilização de token armazenado em cookie para identificação do usuário autenticado e encerramento da sessão por meio do logout.
+- **CRUD de pedidos de doação** - permite criar, listar, consultar, atualizar e excluir pedidos de materiais escolares.
+- **Validação das regras de negócio** - verificação do perfil do usuário, dos materiais solicitados, do estado de conservação e da situação dos pedidos.
+- **Validação de dados com Pydantic** - definição da estrutura e dos tipos dos dados recebidos pela API.
+- **Tratamento de erros da API** - utilização de códigos HTTP e mensagens específicas para comunicar o resultado das operações.
+- **Aprimoramento da documentação da API** - utilização de tags, descrições, exemplos e modelos de resposta, facilitando a compreensão e utilização das rotas por meio do Swagger UI.
+
 ### 🔌 Rotas (endpoints) da aplicação
 
 | Método | Endereço | O que faz | Respostas possíveis |
@@ -267,10 +280,114 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 | `GET` | `/usuarios` | Lista os usuários cadastrados, sem as senhas | `200` |
 | `GET` | `/status` | Informa se o servidor está no ar | `200` |
 | `GET` | `/docs` | Documentação interativa gerada automaticamente | `200` |
+| `GET` | `/usuarios/{id_usuario}` | Consulta um usuário específico pelo identificador, sem expor a senha | `200`, `404`, `422` |
+| `GET` | `/usuario/me` | Consulta os dados do usuário autenticado | `200`, `401`, `404` |
+| `PUT` | `/usuario/me` | Atualiza nome, e-mail e, opcionalmente, senha do usuário autenticado | `200`, `400`, `401`, `404`, `422` |
+| `DELETE` | `/usuario/me` | Exclui a conta do usuário autenticado e remove o cookie de sessão | `204`, `401`, `404` |
+| `POST` | `/logout` | Encerra a sessão do usuário | `303` |
+| `POST` | `/pedidos` | Cria um pedido de doação de materiais escolares | `201`, `403`, `404`, `422`, `500` |
+| `GET` | `/pedidos` | Lista os pedidos cadastrados, com possibilidade de filtragem por usuário | `200`, `404`, `422`, `500` |
+| `GET` | `/pedidos/{id_pedido}` | Consulta um pedido específico pelo identificador | `200`, `404`, `422`, `500` |
+| `PUT` | `/pedidos/{id_pedido}` | Atualiza os dados, materiais e situação de um pedido | `200`, `404`, `422`, `500` |
+| `DELETE` | `/pedidos/{id_pedido}` | Exclui um pedido de doação | `204`, `404`, `422`, `500` |
 
 O redirecionamento após um envio de formulário usa o código **303 See Other** de
 propósito: ele faz o navegador buscar a página seguinte com `GET`, evitando que
 atualizar a página reenvie o formulário e crie um cadastro duplicado.
+
+### 📚 Documentação da API
+
+A documentação da API é disponibilizada por meio do Swagger UI, integrado ao framework FastAPI, seguindo a especificação OpenAPI.
+
+Para facilitar o entendimento e a utilização da API, foram utilizados recursos como:
+
+- **Tags:** agrupamento das rotas relacionadas a uma mesma funcionalidade.
+- **Summary:** descrição resumida da finalidade de cada operação.
+- **Docstrings:** descrição do comportamento das funções.
+- **Modelos Pydantic:** definição da estrutura e dos tipos dos dados recebidos e retornados pela API.
+- **Field:** inclusão de descrições e exemplos nos campos dos modelos de dados.
+- **Códigos HTTP:** identificação dos resultados das operações e das possíveis situações de erro.
+
+Com a aplicação em execução local, a documentação pode ser acessada pelos seguintes endereços:
+
+- [Swagger UI](INSERIR LINK) - documentação interativa da API.
+- [OpenAPI](INSERIR LINK) - especificação da API em formato JSON.
+
+Por meio do Swagger UI, é possível consultar as rotas disponíveis, visualizar os parâmetros necessários, executar requisições e verificar as respostas retornadas pelo servidor.
+
+### 🧪 Exemplos de uso da API
+
+A seguir, são apresentados exemplos de requisições e respostas esperadas para algumas das rotas implementadas na aplicação.
+
+#### Criar um pedido de doação
+
+**Endpoint:** `POST /pedidos`
+
+**Exemplo de requisição (JSON):**
+
+```json
+{
+  "id_usuario": 1,
+  "titulo": "Solicitação de materiais escolares",
+  "descricao": "Materiais para o próximo ano letivo",
+  "materiais": [
+    {
+      "nome": "Mochila escolar",
+      "descricao": "Mochila de tamanho médio",
+      "estado_conservacao": "Pouco Usado",
+      "qtd_disponivel": 1
+    }
+  ]
+}
+```
+
+**Resposta esperada - HTTP 201 (Created):**
+
+```json
+{
+  "id_pedido": 1,
+  "mensagem": "Pedido criado com sucesso."
+}
+```
+
+#### Consultar um usuário por identificador
+
+**Exemplo de requisição:** `GET /usuarios/1`
+
+**Resposta esperada - HTTP 200 (OK):**
+
+```json
+{
+  "id_usuario": 1,
+  "nome": "Maria Silva",
+  "email": "maria@example.com",
+  "tipo_perfil": "Recebedor"
+}
+```
+
+Caso o usuário não seja encontrado, a API retorna HTTP 404 (Not Found):
+
+```json
+{
+  "detail": "Usuário não encontrado"
+}
+```
+
+Os dados e identificadores apresentados nos exemplos são ilustrativos e devem ser ajustados conforme os registros existentes no banco de dados.
+
+### 🔍 Como realizar os testes da API
+
+Os testes manuais podem ser realizados diretamente pelo Swagger UI, seguindo os passos abaixo:
+
+1. Executar a aplicação conforme as instruções de instalação e execução.
+2. Acessar a documentação em [Swagger UI](INSERIR LINK).
+3. Selecionar a rota que deseja testar.
+4. Clicar no botão **Try it out**.
+5. Preencher os parâmetros ou o corpo da requisição, quando necessário.
+6. Clicar no botão **Execute**.
+7. Verificar o código HTTP e os dados retornados pela API.
+
+Para testar a criação de pedidos de doação, é necessário cadastrar previamente um usuário com o perfil de Recebedor e utilizar seu identificador na requisição.
 
 ### ⛵ Fluxo de navegação
 ```
@@ -492,6 +609,25 @@ A arquitetura de software em um projeto, consegue se traduzir diretamente em val
 ### Como a arquitetura influencia diretamente a qualidade de um projeto de software?
   A arquitetura de software assegura que fatores como escalabilidade, segurança, desempenho, manutenção e evolução do sistema atendam aos requisitos apontados pelo cliente, evite retrabalho da equipe de desenvolvimento, aumenta a longevidade do software e que seja capaz de se adaptar a requisitos em constante mudança. 
 
+## 🏭️ Integração Contínua
+
+### O que é Integração Contínua?
+Integração Contínua (Continuous Integration/CI) é uma prática de desenvolvimento da cultura de DevOps, em que os desenvolvedores submetem seus códigos continuamente em pequenas partes para um repositório central que dá início aos processos automatizados de integração. No repositório é realizado automaticamente e sequencialmente, como uma esteira de processos, rotinas que agilizam o desenvolvimento e implantação das mudanças do software, como verificações, build, testes automatizados e notificações de erros.
+
+### Por que CI é importante para quem está aprendendo a programar?
+DevOps tem se tornado o padrão de cultura em empresas de software, que têm como objetivo maximizar a geração de valor de seus produtos e reduzir conflitos entre setores do desenvolvimento. Integração Contínua faz parte de um dos princípios do DevOps, sendo um componente chave desta cultura. Para um desenvolvedor iniciante, ter o conhecimento de práticas como versionamento, commits, deploy, integração, automação e outros aspectos do dia a dia da indústria, o torna mais preparado e familiarizado com a rotina que irá enfrentar no mercado e cria uma bagagem de como lidar com problemas comuns do desenvolvimento.
+
+## Possíveis usos da nossa API
+
+Além de atender às funcionalidades da aplicação web Escola Reusar, nossa API pode servir como base para o desenvolvimento de outras soluções voltadas à arrecadação, distribuição e reutilização de materiais escolares.
+
+Uma instituição de ensino pública, por exemplo, poderia utilizar a API para desenvolver um sistema de gerenciamento de campanhas solidárias, permitindo cadastrar as necessidades dos estudantes e acompanhar os pedidos de materiais escolares que já foram atendidos.
+
+Da mesma forma, projetos sociais e associações comunitárias poderiam utilizar suas funcionalidades para organizar as solicitações de materiais das pessoas assistidas, ou seja, os recebedores. 
+
+No contexto comercial, uma papelaria poderia utilizar um sistema integrado à API para consultar pedidos de doação e identificar oportunidades de destinar produtos de mostruário ou excedentes de estoque a estudantes e instituições que necessitam desses materiais, evitando desperdícios.
+
+Essas possibilidades demonstram como nossa API pode contribuir para a inclusão educacional, a solidariedade e o consumo consciente, aproximando os conhecimentos adquiridos durante a disciplina das necessidades reais da comunidade.
 
 ## 👥 Equipe — PISociety
 
