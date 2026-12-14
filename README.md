@@ -280,7 +280,6 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 | `GET` | `/usuarios` | Lista os usuários cadastrados, sem as senhas | `200` |
 | `GET` | `/status` | Informa se o servidor está no ar | `200` |
 | `GET` | `/docs` | Documentação interativa gerada automaticamente | `200` |
-| `GET` | `/usuarios/{id_usuario}` | Consulta um usuário específico pelo identificador, sem expor a senha | `200`, `404`, `422` |
 | `GET` | `/usuario/me` | Consulta os dados do usuário autenticado | `200`, `401`, `404` |
 | `PUT` | `/usuario/me` | Atualiza nome, e-mail e, opcionalmente, senha do usuário autenticado | `200`, `400`, `401`, `404`, `422` |
 | `DELETE` | `/usuario/me` | Exclui a conta do usuário autenticado e remove o cookie de sessão | `204`, `401`, `404` |
@@ -350,9 +349,11 @@ A seguir, são apresentados exemplos de requisições e respostas esperadas para
 }
 ```
 
-#### Consultar um usuário por identificador
+#### Consultar os dados do usuário autenticado
 
-**Exemplo de requisição:** `GET /usuarios/1`
+**Exemplo de requisição:** `GET /usuario/me`
+
+Essa rota permite consultar os dados cadastrais do próprio usuário autenticado, sem a necessidade de informar seu identificador na URL, pois ele é obtido por meio do mecanismo de autenticação.
 
 **Resposta esperada - HTTP 200 (OK):**
 
@@ -364,6 +365,7 @@ A seguir, são apresentados exemplos de requisições e respostas esperadas para
   "tipo_perfil": "Recebedor"
 }
 ```
+Caso não exista um token de autenticação válido, a API retorna HTTP 401 (Unauthorized).
 
 Caso o usuário não seja encontrado, a API retorna HTTP 404 (Not Found):
 
@@ -373,7 +375,8 @@ Caso o usuário não seja encontrado, a API retorna HTTP 404 (Not Found):
 }
 ```
 
-Os dados e identificadores apresentados nos exemplos são ilustrativos e devem ser ajustados conforme os registros existentes no banco de dados.
+
+Os dados e identificadores apresentados nos exemplos são ilustrativos e correspondem aos registros existentes no banco de dados durante a execução dos testes.
 
 ### 🔍 Como realizar os testes da API
 
