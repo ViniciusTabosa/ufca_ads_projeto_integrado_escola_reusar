@@ -129,9 +129,8 @@
     </main>
 
     <script>
-        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
-        // então o usuário "logado" é sempre o 1 (o mesmo da criação de pedidos).
-        const ID_USUARIO = 1;
+        // Id do usuário logado (vem de /usuario/me). Fica null se ninguém estiver logado.
+        let idUsuarioLogado = null;
 
         const ID_PEDIDO = new URLSearchParams(location.search).get("id"); // detalhe-pedido.html?id=3
         const mensagem = document.getElementById("mensagem-detalhe");
@@ -169,7 +168,7 @@
             });
 
             // Editar/Excluir só para o dono do pedido; "Entrar em contato" só para os outros.
-            const ehDono = pedido.id_usuario === ID_USUARIO;
+            const ehDono = pedido.id_usuario === idUsuarioLogado;
             document.getElementById("btn-editar").hidden = !ehDono;
             document.getElementById("btn-excluir").hidden = !ehDono;
             document.getElementById("btn-contato").hidden = ehDono;
@@ -186,6 +185,12 @@
             }
 
             try {
+                // Quem está logado? Se ninguém estiver (401), a página só mostra o pedido.
+                const respostaUsuario = await fetch("/usuario/me");
+                if (respostaUsuario.ok) {
+                    idUsuarioLogado = (await respostaUsuario.json()).id_usuario;
+                }
+
                 const resposta = await fetch(`/pedidos/${encodeURIComponent(ID_PEDIDO)}`);
                 const dados = await resposta.json();
                 if (resposta.ok) {

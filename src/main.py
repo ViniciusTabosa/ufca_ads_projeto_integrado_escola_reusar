@@ -16,7 +16,7 @@ from src.models.pedido_doacao import PedidoDoacao
 from src.models.material_escolar import MaterialEscolar
 from src.models.pedido_material import MateriaisPedido
 
-from fastapi import FastAPI, Form, HTTPException
+from fastapi import FastAPI, Form, HTTPException, APIRouter, Response, Depends
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,6 +25,9 @@ from src.repositories.usuario_repository import (
     buscar_por_email,
     listar_usuarios,
     salvar_usuario,
+    buscar_por_id,
+    excluir_usuario,
+    atualizar_usuario,
 )
 from src.repositories.pedido_repository import (
     atualizar_pedido,
@@ -35,6 +38,7 @@ from src.repositories.pedido_repository import (
     salvar_pedido,
 )
 from src.utils.seguranca import verificar_senha
+from src.utils.auth import NOME_COOKIE, get_usuario_logado_id, redirecionar_logado
 
 # local src
 PASTA_SRC = Path(__file__).resolve().parent
@@ -55,6 +59,7 @@ app.mount("/imgs", StaticFiles(directory=PASTA_STATIC / "imgs"), name="imgs")
 app.mount("/paginas", StaticFiles(directory=PASTA_STATIC / "paginas"), name="paginas")
 
 # Base Models
+# Formato do JSON que a API recebe (o FastAPI valida os tipos e responde 422 se vier errado)
 class RequestMaterial(BaseModel):
     nome: str
     descricao: str
@@ -62,11 +67,11 @@ class RequestMaterial(BaseModel):
     qtd_disponivel: int
 
 class RequestPedido(BaseModel):
-    id_usuario: int
     titulo: str
     descricao: str
     materiais: list[RequestMaterial]
 
+# Usado no PUT: sem dono (vem do login) e com o status do pedido
 class RequestAtualizarPedido(BaseModel):
     titulo: str
     descricao: str
@@ -79,30 +84,6 @@ class RequestAtualizarPedido(BaseModel):
 def pagina_inicial():
     """Entrega a landing page do projeto."""
     return FileResponse(PASTA_STATIC / "index.html")
-
-
-@app.post("/cadastro")
-def cadastrar_usuario(
-    nome: str = Form(...),
-    email: str = Form(...),
-    senha: str = Form(...),
-    tipo_perfil: str = Form(...),
-):
-    """Recebe o formulário de cadastro e grava o usuário no banco.
-
-    Form(...) diz ao FastAPI: "este valor vem de um campo de formulário
-    HTML, e é obrigatório". O nome do parâmetro tem que ser igual ao
-    atributo name= do <input> na página.
-    """
-    try:
-        salvar_usuario(nome, email, senha, tipo_perfil)
-    except sqlite3.IntegrityError:
-        # A coluna email é UNIQUE: o próprio banco barrou a duplicata.
-        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
-
-    # 303 faz o navegador buscar a próxima página com GET. Se fosse um
-    # redirecionamento comum, atualizar a página reenviaria o formulário.
-    return RedirectResponse(url="/paginas/perfil.html", status_code=303)
 
 
 @app.post("/login")
@@ -118,8 +99,8 @@ def fazer_login(email: str = Form(...), senha: str = Form(...)):
     # respostas diferentes revelariam quais e-mails estão cadastrados.
     if usuario is None or not verificar_senha(senha, usuario["senha"]):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
-
-    return RedirectResponse(url="/paginas/lista-pedidos.html", status_code=303)
+    
+    return redirecionar_logado("/paginas/lista-pedidos.html", usuario["id_usuario"])
 
 
 @app.get("/usuarios")
@@ -130,26 +111,33 @@ def usuarios():
 @app.get("/status")
 def status():
     return {"status": "no ar", "aplicacao": "Escola Reusar"}
+
+# ---------- CRUD de pedidos ----------
+# Valores aceitos pelo CHECK do banco (schema.sql)
 ESTADOS_CONSERVACAO = ("Novo", "Pouco Usado", "Desgastado")
 STATUS_PEDIDO = ("Aberto", "Atendido")
 
+# Cria um pedido para o usuário logado. Só recebedores podem criar.
 @app.post("/pedidos", status_code=201)
-def criar_pedidos(pedido: RequestPedido):    
-    perfil = buscar_perfil_usuario(pedido.id_usuario)
+def criar_pedidos(pedido: RequestPedido, id_usuario: int = Depends(get_usuario_logado_id)):
+    # O dono do pedido é o usuário logado (vem do cookie de login, não do JSON).
+    perfil = buscar_perfil_usuario(id_usuario)
     if perfil is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     if perfil != "Recebedor":
         raise HTTPException(status_code=403, detail="Apenas recebedores podem criar pedidos.")
 
-    materiais_solicitados = montar_materiais(pedido.materiais, pedido.id_usuario)
+    # As classes do modelo validam as regras; ValueError vira 422
+    materiais_solicitados = montar_materiais(pedido.materiais, id_usuario)
 
     try:
-        pedido_doacao = PedidoDoacao(pedido.id_usuario, pedido.titulo, pedido.descricao, materiais_solicitados)
+        pedido_doacao = PedidoDoacao(id_usuario, pedido.titulo, pedido.descricao, materiais_solicitados)
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro))
 
 
     try:
+        # Grava pedido + materiais numa única transação
         id_pedido = salvar_pedido(pedido_doacao)
     except sqlite3.Error:
         raise HTTPException(status_code=500, detail="Erro ao salvar o pedido. Tente novamente.")
@@ -157,6 +145,7 @@ def criar_pedidos(pedido: RequestPedido):
     return {"id_pedido": id_pedido, "mensagem": "Pedido criado com sucesso."}
 
 
+# Busca um pedido com seus materiais. 404 se não existir.
 @app.get("/pedidos/{id_pedido}")
 def buscar_pedido_por_id(id_pedido: int):
     try:
@@ -169,6 +158,7 @@ def buscar_pedido_por_id(id_pedido: int):
     return pedido
 
 
+# Lista todos os pedidos, ou só os de um usuário com ?id_usuario=
 @app.get("/pedidos")
 def listar_todos_pedidos(id_usuario: int | None = None):
     try:
@@ -179,14 +169,22 @@ def listar_todos_pedidos(id_usuario: int | None = None):
         raise HTTPException(status_code=500, detail="Erro ao buscar os pedidos. Tente novamente.")
 
 
+# Atualiza um pedido. Só o dono pode; a lista de materiais é substituída inteira.
 @app.put("/pedidos/{id_pedido}")
-def atualizar_pedido_por_id(id_pedido: int, dados: RequestAtualizarPedido):
+def atualizar_pedido_por_id(
+    id_pedido: int,
+    dados: RequestAtualizarPedido,
+    id_usuario_logado: int = Depends(get_usuario_logado_id),
+):
     try:
         pedido_atual = buscar_pedido(id_pedido)
     except sqlite3.Error:
         raise HTTPException(status_code=500, detail="Erro ao buscar o pedido. Tente novamente.")
     if pedido_atual is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
+    # Só o dono do pedido pode alterá-lo
+    if pedido_atual["id_usuario"] != id_usuario_logado:
+        raise HTTPException(status_code=403, detail="Você só pode alterar os seus próprios pedidos.")
 
     if dados.status_pedido not in STATUS_PEDIDO:
         raise HTTPException(
@@ -201,6 +199,7 @@ def atualizar_pedido_por_id(id_pedido: int, dados: RequestAtualizarPedido):
         pedido_doacao = PedidoDoacao(id_usuario, dados.titulo, dados.descricao, materiais_solicitados)
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro))
+    # O status é guardado na classe pelo método fecharPedido()
     if dados.status_pedido == "Atendido":
         pedido_doacao.fecharPedido()
 
@@ -211,16 +210,21 @@ def atualizar_pedido_por_id(id_pedido: int, dados: RequestAtualizarPedido):
         raise HTTPException(status_code=500, detail="Erro ao atualizar o pedido. Tente novamente.")
 
 
+# Exclui um pedido e seus materiais. Só o dono pode.
 @app.delete("/pedidos/{id_pedido}", status_code=204)
-def deletar_pedido_por_id(id_pedido: int):
+def deletar_pedido_por_id(id_pedido: int, id_usuario_logado: int = Depends(get_usuario_logado_id)):
     try:
-        if buscar_pedido(id_pedido) is None:
+        pedido = buscar_pedido(id_pedido)
+        if pedido is None:
             raise HTTPException(status_code=404, detail="Pedido não encontrado.")
+        if pedido["id_usuario"] != id_usuario_logado:
+            raise HTTPException(status_code=403, detail="Você só pode excluir os seus próprios pedidos.")
         deletar_pedido(id_pedido)
     except sqlite3.Error:
         raise HTTPException(status_code=500, detail="Erro ao deletar o pedido. Tente novamente.")
 
 
+# Converte os materiais do JSON em objetos MaterialEscolar, dizendo qual item está errado
 def montar_materiais(itens: list[RequestMaterial], id_usuario: int) -> MateriaisPedido:
     if not itens:
         raise HTTPException(status_code=422, detail="O pedido precisa ter pelo menos um material.")
@@ -239,3 +243,90 @@ def montar_materiais(itens: list[RequestMaterial], id_usuario: int) -> Materiais
             raise HTTPException(status_code=422, detail=f"Material {posicao}: {erro}")
         materiais.adicionarItens(material)
     return materiais
+
+
+
+@app.post("/usuario")
+def cadastrar_usuario(
+    nome: str = Form(...),
+    email: str = Form(...),
+    senha: str = Form(...),
+    tipo_perfil: str = Form(...),
+):
+    """Recebe o formulário de cadastro e grava o usuário no banco.
+
+    Form(...) diz ao FastAPI: "este valor vem de um campo de formulário
+    HTML, e é obrigatório". O nome do parâmetro tem que ser igual ao
+    atributo name= do <input> na página.
+    """
+    try:
+        id_usuario = salvar_usuario(nome, email, senha, tipo_perfil)
+    except sqlite3.IntegrityError:
+        # A coluna email é UNIQUE: o próprio banco barrou a duplicata.
+        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
+
+    # 303 faz o navegador buscar a próxima página com GET. Se fosse um
+    # redirecionamento comum, atualizar a página reenviaria o formulário.
+    return redirecionar_logado("/paginas/perfil.html", id_usuario)
+
+@app.get("/usuario/me")
+def meu_perfil(id_usuario: int = Depends(get_usuario_logado_id)):
+    """Retorna o id do usuário logado atual.
+
+    O id vem da dependência get_usuario_logado_id que lê o cookie
+    com o token, valida a assinatura e extrai o id de dentro dele. Se não
+    houver token válido, a rota responde 401 antes de executar o código.
+    """
+    usuario = buscar_por_id(id_usuario)
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return usuario
+
+@app.put("/usuario/me")
+def editar_usuario(
+    nome: str = Form(...),
+    email: str = Form(...),
+    senha: str | None = Form(None),  # opcional: só troca se vier preenchida
+    id_usuario: int = Depends(get_usuario_logado_id),
+):
+    """Atualiza os dados do usuário logado de acordo com o id atual.
+
+    Nome e e-mail são obrigatórios. A senha é opcional: somente é gravada
+    uma nova senha quando um valor é passado no campo, a nova senha é gravada
+    com um novo hash. Como o id vem do token, cada pessoa só consegue editar
+    a própria conta. Se o e-mail já pertencer a outra conta, retorna o código 400.
+    """
+    try:
+        encontrado = atualizar_usuario(id_usuario, nome, email, senha or None)
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=400, detail="Este e-mail já está cadastrado.")
+
+    if not encontrado:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return buscar_por_id(id_usuario)
+
+
+@app.delete("/usuario/me")
+def excluir_conta(id_usuario: int = Depends(get_usuario_logado_id)):
+    """Exclui a conta do usuário atual e encerra a sessão.
+
+    Remove o registro do banco usando o id do token e apaga o cookie de
+    login na resposta que recebe o código 204, para o navegador não continuar enviando
+    um token de um usuário que não existe mais.
+    """
+    if not excluir_usuario(id_usuario):
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    resposta = Response(status_code=204)
+    resposta.delete_cookie(NOME_COOKIE)
+    return resposta
+
+@app.post("/logout")
+def fazer_logout():
+    """Encerra a sessão do usuário.
+
+    O login é guardado em um cookie com o token, então sair significa
+    apagar esse cookie. Depois disso, redireciona para a página inicial.
+    """
+    resposta = RedirectResponse(url="/", status_code=303)
+    resposta.delete_cookie(NOME_COOKIE)
+    return resposta

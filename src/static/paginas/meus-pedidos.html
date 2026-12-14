@@ -83,10 +83,6 @@
     </footer>
 
     <script>
-        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
-        // então a página mostra sempre os pedidos do usuário 1.
-        const ID_USUARIO = 1;
-
         const listaPedidos = document.getElementById("lista-pedidos");
         const modeloPedido = document.getElementById("modelo-pedido");
         const mensagem = document.getElementById("mensagem-lista");
@@ -116,7 +112,16 @@
 
         async function carregarPedidos() {
             try {
-                const resposta = await fetch(`/pedidos?id_usuario=${ID_USUARIO}`);
+                // 1. Quem está logado? A API lê o cookie de login e devolve o usuário.
+                const respostaUsuario = await fetch("/usuario/me");
+                if (!respostaUsuario.ok) {
+                    mensagem.innerHTML = 'Você precisa entrar na sua conta para ver seus pedidos. <a href="login.html">Entrar</a>';
+                    return;
+                }
+                const usuario = await respostaUsuario.json();
+
+                // 2. Busca só os pedidos desse usuário.
+                const resposta = await fetch(`/pedidos?id_usuario=${usuario.id_usuario}`);
                 const dados = await resposta.json();
 
                 if (!resposta.ok) {

@@ -18,6 +18,7 @@ def buscar_perfil_usuario(id_usuario: int) -> str | None:
         conexao.close()
 
 
+# Grava o pedido e seus materiais de uma vez só. Devolve o id gerado pelo banco.
 def salvar_pedido(pedido: PedidoDoacao) -> int:
     conexao = conectar()
     try:        
@@ -27,6 +28,7 @@ def salvar_pedido(pedido: PedidoDoacao) -> int:
             "VALUES (?, ?, ?, ?, ?)",
             (pedido.data, pedido.recebedor, pedido.titulo, pedido.descricao, status),
         )
+        # id que o banco acabou de gerar para o pedido
         id_pedido = cursor.lastrowid
 
         _inserir_materiais(conexao, id_pedido, pedido)
@@ -34,13 +36,14 @@ def salvar_pedido(pedido: PedidoDoacao) -> int:
         conexao.commit()
         return id_pedido
     except Exception:
-
+        # Se algo falhou no meio, desfaz tudo (nada fica gravado pela metade)
         conexao.rollback()
         raise
     finally:
         conexao.close()
 
 
+# Devolve o pedido com a lista de materiais, ou None se não existir.
 def buscar_pedido(id_pedido: int) -> dict | None:
     conexao = conectar()
     try:
@@ -65,6 +68,7 @@ def buscar_pedido(id_pedido: int) -> dict | None:
         conexao.close()
 
 
+# Lista os pedidos (do mais novo ao mais antigo); filtra por usuário se receber o id.
 def listar_pedidos(id_usuario: int | None = None) -> list[dict]:
     conexao = conectar()
     try:
@@ -93,6 +97,7 @@ def listar_pedidos(id_usuario: int | None = None) -> list[dict]:
         conexao.close()
 
 
+# Atualiza título, descrição e status e troca toda a lista de materiais.
 def atualizar_pedido(id_pedido: int, pedido: PedidoDoacao) -> None:
     conexao = conectar()
     try:
@@ -115,6 +120,7 @@ def atualizar_pedido(id_pedido: int, pedido: PedidoDoacao) -> None:
         conexao.close()
 
 
+# Apaga o pedido e seus materiais.
 def deletar_pedido(id_pedido: int) -> None:
     conexao = conectar()
     try:
@@ -129,6 +135,7 @@ def deletar_pedido(id_pedido: int) -> None:
         conexao.close()
 
 
+# Insere os materiais do pedido. Não faz commit: quem chama decide quando gravar.
 def _inserir_materiais(conexao, id_pedido: int, pedido: PedidoDoacao) -> None:
     for material in pedido.materiais.retornarItens():
         conexao.execute(

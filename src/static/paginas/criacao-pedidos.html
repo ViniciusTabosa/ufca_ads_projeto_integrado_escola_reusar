@@ -91,9 +91,8 @@
     </main>
 
     <script>
-        // Fase de desenvolvimento: o login ainda não guarda quem entrou,
-        // então todo pedido é criado pelo usuário 1 (precisa ser um Recebedor).
-        const ID_USUARIO = 1;
+        // O dono do pedido não vai no JSON: a API pega o usuário logado
+        // pelo cookie de login, que o navegador envia sozinho no fetch.
 
         const listaMateriais = document.getElementById("lista-materiais");
         const modeloMaterial = document.getElementById("modelo-material");
@@ -131,7 +130,6 @@
             }));
 
             const pedido = {
-                id_usuario: ID_USUARIO,
                 titulo: document.getElementById("titulo-pedido").value,
                 descricao: document.getElementById("descricao-pedido").value,
                 materiais: materiais,
@@ -150,7 +148,9 @@
                     evento.target.reset();
                     listaMateriais.innerHTML = "";
                     adicionarMaterial();
-                } else {                    
+                } else if (resposta.status === 401) {
+                    mostrarMensagem("Você precisa entrar na sua conta para criar um pedido.", "erro");
+                } else {
                     const erro = Array.isArray(dados.detail) ? "Verifique os campos preenchidos." : dados.detail;
                     mostrarMensagem(erro, "erro");
                 }
