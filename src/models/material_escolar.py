@@ -1,5 +1,5 @@
 class MaterialEscolar:
-    def __init__(self, nome, descricao, estado_conservacao, quantidade_disponivel):
+    def __init__(self,id_usuario, nome, descricao, estado_conservacao, quantidade_disponivel):
         if not nome.strip():
             raise ValueError('Campo nome vazio')
         else:

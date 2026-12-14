@@ -77,6 +77,84 @@ label, .titulo-campo {
     color: #777;
 }
 
+/* Materiais do pedido (página de criação) */
+.material {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1.3fr 0.8fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.btn-adicionar,
+.btn-remover {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: bold;
+    color: #444A5F;
+    background-color: #f9f9f9;
+    border: 2px solid #D3D3D3;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.btn-adicionar {
+    padding: 8px 16px;
+}
+
+.btn-remover {
+    padding: 0 12px;
+}
+
+.btn-adicionar:hover,
+.btn-remover:hover {
+    background-color: #e0e0e0;
+}
+
+.mensagem-form {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.mensagem-form.sucesso {
+    color: #1e7a5c;
+}
+
+.mensagem-form.erro {
+    color: #c0392b;
+}
+
+@media (max-width: 600px) {
+    .material {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Detalhe do pedido */
+.linha-dupla {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.tabela-materiais {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 15px;
+    color: #444A5F;
+}
+
+.tabela-materiais th,
+.tabela-materiais td {
+    border: 2px solid #D3D3D3;
+    padding: 8px 10px;
+    text-align: left;
+}
+
+.tabela-materiais th {
+    background-color: #f9f9f9;
+}
+
 .alinhamento-botoes {
     display: flex;
     justify-content: flex-end;  
@@ -104,6 +182,34 @@ label, .titulo-campo {
 }
 
 
+
+/* Garante que o atributo hidden esconda mesmo os elementos com display: flex */
+[hidden] {
+    display: none !important;
+}
+
+/* Botão de ação perigosa ('Excluir') */
+.btn-perigo {
+    background-color: #fdecea;
+    color: #c0392b;
+    border: 2px solid #e6a49c;
+}
+
+.btn-perigo:hover {
+    background-color: #c0392b;
+    color: #fff;
+}
+
+/* Campos em modo de leitura (detalhe do pedido) */
+select.campo-entrada-titulo:disabled {
+    color: #444A5F;
+    opacity: 1;
+    background-color: #fff;
+}
+
+#editar-materiais .btn-adicionar {
+    margin-top: 4px;
+}
 
 /* Botão secundário (estilo neutro para 'Voltar') */
 .btn-secundario {
