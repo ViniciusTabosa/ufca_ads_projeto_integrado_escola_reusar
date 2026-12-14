@@ -617,7 +617,7 @@ Integração Contínua (Continuous Integration/CI) é uma prática de desenvolvi
 ### Por que CI é importante para quem está aprendendo a programar?
 DevOps tem se tornado o padrão de cultura em empresas de software, que têm como objetivo maximizar a geração de valor de seus produtos e reduzir conflitos entre setores do desenvolvimento. Integração Contínua faz parte de um dos princípios do DevOps, sendo um componente chave desta cultura. Para um desenvolvedor iniciante, ter o conhecimento de práticas como versionamento, commits, deploy, integração, automação e outros aspectos do dia a dia da indústria, o torna mais preparado e familiarizado com a rotina que irá enfrentar no mercado e cria uma bagagem de como lidar com problemas comuns do desenvolvimento.
 
-## Possíveis usos da nossa API
+## 💡 Possíveis usos da nossa API
 
 Além de atender às funcionalidades da aplicação web Escola Reusar, nossa API pode servir como base para o desenvolvimento de outras soluções voltadas à arrecadação, distribuição e reutilização de materiais escolares.
 
