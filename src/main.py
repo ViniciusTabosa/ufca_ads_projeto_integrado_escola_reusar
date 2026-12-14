@@ -114,27 +114,31 @@ ESTADOS_CONSERVACAO = ("Novo", "Pouco Usado", "Desgastado")
 STATUS_PEDIDO = ("Aberto", "Atendido")
 
 @app.post("/pedidos", status_code=201)
-def criar_pedidos(pedido: RequestPedido):    
-    perfil = buscar_perfil_usuario(pedido.id_usuario)
+def criar_pedidos(pedido: RequestPedido, id_usuario: int = Depends(get_usuario_logado_id)):
+    # O dono do pedido é o usuário logado (vem do cookie de login, não do JSON).
+    perfil = buscar_perfil_usuario(id_usuario)
     if perfil is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     if perfil != "Recebedor":
         raise HTTPException(status_code=403, detail="Apenas recebedores podem criar pedidos.")
 
-    materiais_solicitados = montar_materiais(pedido.materiais, pedido.id_usuario)
+    # As classes do modelo validam as regras; ValueError vira 422
+    materiais_solicitados = montar_materiais(pedido.materiais, id_usuario)
 
     try:
-        pedido_doacao = PedidoDoacao(pedido.id_usuario, pedido.titulo, pedido.descricao, materiais_solicitados)
+        pedido_doacao = PedidoDoacao(id_usuario, pedido.titulo, pedido.descricao, materiais_solicitados)
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro))
 
 
     try:
+        # Grava pedido + materiais numa única transação
         id_pedido = salvar_pedido(pedido_doacao)
     except sqlite3.Error:
         raise HTTPException(status_code=500, detail="Erro ao salvar o pedido. Tente novamente.")
 
     return {"id_pedido": id_pedido, "mensagem": "Pedido criado com sucesso."}
+
 
 
 @app.get("/pedidos/{id_pedido}")
@@ -160,35 +164,16 @@ def listar_todos_pedidos(id_usuario: int | None = None):
 
 
 @app.put("/pedidos/{id_pedido}")
-def atualizar_pedido_por_id(id_pedido: int, dados: RequestAtualizarPedido):
+@app.get("/pedidos/{id_pedido}")
+def buscar_pedido_por_id(id_pedido: int):
     try:
-        pedido_atual = buscar_pedido(id_pedido)
+        pedido = buscar_pedido(id_pedido)
     except sqlite3.Error:
         raise HTTPException(status_code=500, detail="Erro ao buscar o pedido. Tente novamente.")
-    if pedido_atual is None:
+
+    if pedido is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
-
-    if dados.status_pedido not in STATUS_PEDIDO:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Status do pedido deve ser um destes: {', '.join(STATUS_PEDIDO)}.",
-        )
-
-    id_usuario = pedido_atual["id_usuario"]
-    materiais_solicitados = montar_materiais(dados.materiais, id_usuario)
-
-    try:
-        pedido_doacao = PedidoDoacao(id_usuario, dados.titulo, dados.descricao, materiais_solicitados)
-    except ValueError as erro:
-        raise HTTPException(status_code=422, detail=str(erro))
-    if dados.status_pedido == "Atendido":
-        pedido_doacao.fecharPedido()
-
-    try:
-        atualizar_pedido(id_pedido, pedido_doacao)
-        return buscar_pedido(id_pedido)
-    except sqlite3.Error:
-        raise HTTPException(status_code=500, detail="Erro ao atualizar o pedido. Tente novamente.")
+    return pedido
 
 
 @app.delete("/pedidos/{id_pedido}", status_code=204)
