@@ -68,6 +68,8 @@ ufca_ads_projeto_integrado_escola_reusar/
 ├── LICENSE                              # Licença do projeto
 ├── requirements.txt                     # Dependências Python (pip install -r)
 ├── Dockerfile                           # Build da imagem Docker (usado na CI)
+├── .env.example                         # Exemplo de configuração do ambiente
+├── .gitignore                           # Arquivos ignorados pelo Git
 ├── escola_reusar.db                     # Banco SQLite - GERADO automaticamente, não versionado
 ├── .github/workflows/ci-pipeline.yml    # Esteira de integração contínua (CI)
 ├── docs/
@@ -81,7 +83,7 @@ ufca_ads_projeto_integrado_escola_reusar/
 │   │   ├── usuario_repository.py       # Operações relacionadas aos usuários
 │   │   └── pedido_repository.py        # Operações relacionadas aos pedidos
 │   ├── utils/
-│   │   └── seguranca.py                 # Geração e verificação de hash de senha
+│   │   ├── seguranca.py                 # Geração e verificação de hash de senha
 │   │   └── auth.py                     # Autenticação e gerenciamento de sessão
 │   ├── models/                          # Classes de domínio do sistema
 │   │   ├── usuario.py
@@ -91,25 +93,27 @@ ufca_ads_projeto_integrado_escola_reusar/
 │   │   ├── material_escolar.py
 │   │   ├── pedido_doacao.py
 │   │   └── pedido_material.py
-│   ├── paginas/                         # Demais telas da aplicação
-│   │   ├── login.html                   # Login
-│   │   ├── cadastro.html                # Cadastro de usuário
-│   │   ├── lista-pedidos.html           # Feed geral de pedidos
-│   │   ├── meus-pedidos.html            # Pedidos do usuário logado
-│   │   ├── criacao-pedidos.html         # Criação de pedido de doação
-│   │   ├── detalhe-pedido.html          # Detalhe de um pedido
-│   │   └── perfil.html                  # Perfil do usuário
-│   ├── css/
-│   │   ├── base.css                     # Estilos COMPARTILHADOS: reset, cabeçalho e rodapé
-│   │   ├── index.css                    # Estilos da landing
-│   │   ├── login-cadastro.css           # Estilos das telas de login e cadastro
-│   │   ├── pedidos.css                  # Estilos das telas de pedidos
-│   │   ├── detalhe-criacao-pedidos.css  # Estilos do detalhe e da criação de pedido
-│   │   └── perfil.css                   # Estilos da tela de perfil
-│   └── imgs/                            # Logo e ilustrações
+│   └── static/                              # Front-end servido pelo FastAPI
+│       ├── index.html                       # Página inicial
+│       ├── paginas/                         # Demais telas da aplicação
+│       │   ├── login.html                   # Login
+│       │   ├── cadastro.html                # Cadastro de usuário
+│       │   ├── lista-pedidos.html           # Feed geral de pedidos
+│       │   ├── meus-pedidos.html            # Pedidos do usuário logado
+│       │   ├── criacao-pedidos.html         # Criação de pedido de doação
+│       │   ├── detalhe-pedido.html          # Detalhe de um pedido
+│       │   └── perfil.html                  # Perfil do usuário
+│       ├── css/
+│       │   ├── base.css                     # Estilos COMPARTILHADOS: reset, cabeçalho e rodapé
+│       │   ├── index.css                    # Estilos da landing
+│       │   ├── login-cadastro.css           # Estilos das telas de login e cadastro
+│       │   ├── pedidos.css                  # Estilos das telas de pedidos
+│       │   ├── detalhe-criacao-pedidos.css  # Estilos do detalhe e da criação de pedido
+│       │   └── perfil.css                   # Estilos da tela de perfil
+│       └── imgs/                            # Logo e ilustrações
 ├── tests/
 │   ├── __init__.py
-│   └── test_seguranca.py                # Testes automatizados de segurança
+│   └── test_seguranca.py                   # Testes automatizados de segurança
 ```
 
 ### 🧱 Organização em camadas
