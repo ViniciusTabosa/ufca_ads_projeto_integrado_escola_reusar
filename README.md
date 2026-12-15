@@ -39,7 +39,7 @@ Os dois usuários entram em contato e realizam a doação.
 |---|---|---|
 | **Python 3.13** | Toda a lógica do servidor | Linguagem da disciplina, com biblioteca padrão ampla e leitura simples |
 | **FastAPI** | Servidor web e rotas da aplicação | Escreve pouco código para expor uma rota, valida os dados recebidos automaticamente e gera documentação interativa em `/docs` sem configuração |
-| **Pydantic** | Estruturação e validação dos dados da API | Permite definir os modelos de dados das requisições e respostas, garantindo a validação das informações recebidas |
+| **Pydantic** | Estruturação e validação dos dados da API | Permite definir a estrutura e os tipos dos dados recebidos nas requisições |
 | **Swagger UI** | Documentação e testes da API | Permite consultar as rotas, visualizar os parâmetros e realizar requisições diretamente pelo navegador |
 | **Uvicorn** | Servidor que executa a aplicação | Servidor ASGI recomendado pelo próprio FastAPI, com recarregamento automático durante o desenvolvimento |
 | **SQLite** | Banco de dados | Banco embarcado: o banco inteiro é um único arquivo, sem servidor para instalar nem senha para configurar. Isso permite que qualquer pessoa clone o repositório e execute o projeto com um comando. Já vem embutido no Python |
@@ -69,15 +69,20 @@ ufca_ads_projeto_integrado_escola_reusar/
 ├── escola_reusar.db                     # Banco SQLite - GERADO automaticamente, não versionado
 ├── exemplo-uso/                         # Prints do sistema usados neste README
 ├── src/
-│   ├── main.py                          # Servidor FastAPI: todas as rotas da aplicação
+│   ├── main.py                          # Servidor 
+│   ├── __init__.py
+│   ├── teste.py
+FastAPI: todas as rotas da aplicação
 │   ├── index.html                       # Página inicial (landing)
 │   ├── config/
 │   │   ├── database.py                  # Onde o banco fica e como abrir a conexão
 │   │   └── schema.sql                   # Projeto físico: criação das tabelas em SQL
 │   ├── repositories/
-│   │   └── usuario_repository.py        # Único lugar com SQL da tabela usuario
+│   │   ├── usuario_repository.py       # Operações relacionadas aos usuários
+│   │   └── pedido_repository.py        # Operações relacionadas aos pedidos
 │   ├── utils/
 │   │   └── seguranca.py                 # Geração e verificação de hash de senha
+│   │   └── auth.py                     # Autenticação e gerenciamento de sessão
 │   ├── models/                          # Classes de domínio do sistema
 │   │   ├── usuario.py
 │   │   ├── doador.py
@@ -102,9 +107,9 @@ ufca_ads_projeto_integrado_escola_reusar/
 │   │   ├── detalhe-criacao-pedidos.css  # Estilos do detalhe e da criação de pedido
 │   │   └── perfil.css                   # Estilos da tela de perfil
 │   └── imgs/                            # Logo e ilustrações
-└── tests/                               # Testes das classes de domínio
-    ├── teste_usuario.py
-    └── teste_doacao.py
+├── tests/
+│   ├── __init__.py
+│   └── test_seguranca.py                # Testes automatizados de segurança
 ```
 
 ### 🧱 Organização em camadas
@@ -262,11 +267,11 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 - **Consulta de usuário por identificador** - permite consultar os dados cadastrais de um usuário específico, sem expor o campo de senha.
 - **Gerenciamento de perfil** - permite ao usuário autenticado consultar, atualizar e excluir a própria conta.
 - **Gerenciamento de sessão** - utilização de token armazenado em cookie para identificação do usuário autenticado e encerramento da sessão por meio do logout.
-- **CRUD de pedidos de doação** - permite criar, listar, consultar, atualizar e excluir pedidos de materiais escolares.
-- **Validação das regras de negócio** - verificação do perfil do usuário, dos materiais solicitados, do estado de conservação e da situação dos pedidos.
+- **Gerenciamento de pedidos de doação** - permite criar, listar, consultar e excluir pedidos de materiais escolares.
+- **Validação das regras de negócio** - verificação do perfil do usuário autenticado, dos materiais solicitados e do estado de conservação.
 - **Validação de dados com Pydantic** - definição da estrutura e dos tipos dos dados recebidos pela API.
 - **Tratamento de erros da API** - utilização de códigos HTTP e mensagens específicas para comunicar o resultado das operações.
-- **Aprimoramento da documentação da API** - utilização de tags, descrições, exemplos e modelos de resposta, facilitando a compreensão e utilização das rotas por meio do Swagger UI.
+- **Documentação da API** - utilização de docstrings e modelos Pydantic, facilitando a compreensão e utilização das rotas por meio do Swagger UI.
 
 ### 🔌 Rotas (endpoints) da aplicação
 
@@ -275,7 +280,7 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 | `GET` | `/` | Entrega a página inicial | `200` |
 | `GET` | `/paginas/<arquivo>.html` | Entrega as demais telas | `200`, `404` |
 | `GET` | `/css/...` e `/imgs/...` | Entrega folhas de estilo e imagens | `200`, `404` |
-| `POST` | `/cadastro` | Recebe o formulário de cadastro e grava o usuário | `303` redireciona ao perfil, `400` e-mail já cadastrado, `422` campo obrigatório ausente |
+| `POST` | `/usuario` | Recebe o formulário de cadastro e grava o usuário | `303`, `400`, `422` |
 | `POST` | `/login` | Confere e-mail e senha | `303` redireciona à lista de pedidos, `401` credenciais inválidas, `422` campo ausente |
 | `GET` | `/usuarios` | Lista os usuários cadastrados, sem as senhas | `200` |
 | `GET` | `/status` | Informa se o servidor está no ar | `200` |
@@ -284,7 +289,7 @@ Sobre o versionamento e o uso do repositório no GitHub, cada desenvolvedor tinh
 | `PUT` | `/usuario/me` | Atualiza nome, e-mail e, opcionalmente, senha do usuário autenticado | `200`, `400`, `401`, `404`, `422` |
 | `DELETE` | `/usuario/me` | Exclui a conta do usuário autenticado e remove o cookie de sessão | `204`, `401`, `404` |
 | `POST` | `/logout` | Encerra a sessão do usuário | `303` |
-| `POST` | `/pedidos` | Cria um pedido de doação de materiais escolares | `201`, `403`, `404`, `422`, `500` |
+| `POST` | `/pedidos` | Cria um pedido de doação de materiais escolares associado ao usuário autenticado | `201`, `401`, `403`, `404`, `422`, `500` |
 | `GET` | `/pedidos` | Lista os pedidos cadastrados, com possibilidade de filtragem por usuário | `200`, `404`, `422`, `500` |
 | `GET` | `/pedidos/{id_pedido}` | Consulta um pedido específico pelo identificador | `200`, `404`, `422`, `500` |
 | `PUT` | `/pedidos/{id_pedido}` | Atualiza os dados, materiais e situação de um pedido | `200`, `404`, `422`, `500` |
@@ -300,17 +305,14 @@ A documentação da API é disponibilizada por meio do Swagger UI, integrado ao 
 
 Para facilitar o entendimento e a utilização da API, foram utilizados recursos como:
 
-- **Tags:** agrupamento das rotas relacionadas a uma mesma funcionalidade.
-- **Summary:** descrição resumida da finalidade de cada operação.
 - **Docstrings:** descrição do comportamento das funções.
-- **Modelos Pydantic:** definição da estrutura e dos tipos dos dados recebidos e retornados pela API.
-- **Field:** inclusão de descrições e exemplos nos campos dos modelos de dados.
+- **Modelos Pydantic:** definição da estrutura e dos tipos dos dados esperados nas requisições da API.
 - **Códigos HTTP:** identificação dos resultados das operações e das possíveis situações de erro.
 
 Com a aplicação em execução local, a documentação pode ser acessada pelos seguintes endereços:
 
-- [Swagger UI](INSERIR LINK) - documentação interativa da API.
-- [OpenAPI](INSERIR LINK) - especificação da API em formato JSON.
+- [Swagger UI](http://127.0.0.1:8000/docs) - documentação interativa da API.
+- [OpenAPI](http://127.0.0.1:8000/openapi.json) - especificação da API em formato JSON.
 
 Por meio do Swagger UI, é possível consultar as rotas disponíveis, visualizar os parâmetros necessários, executar requisições e verificar as respostas retornadas pelo servidor.
 
@@ -321,6 +323,8 @@ A seguir, são apresentados exemplos de requisições e respostas esperadas para
 #### Criar um pedido de doação
 
 **Endpoint:** `POST /pedidos`
+
+Para realizar essa operação, é necessário estar autenticado na aplicação com o perfil de Recebedor. A identificação do responsável pelo pedido é obtida por meio do mecanismo de autenticação.
 
 **Exemplo de requisição (JSON):**
 
@@ -376,21 +380,21 @@ Caso o usuário não seja encontrado, a API retorna HTTP 404 (Not Found):
 ```
 
 
-Os dados e identificadores apresentados nos exemplos são ilustrativos e correspondem aos registros existentes no banco de dados durante a execução dos testes.
+Os dados e identificadores apresentados nos exemplos são ilustrativos e devem ser ajustados conforme os registros existentes no banco de dados.
 
 ### 🔍 Como realizar os testes da API
 
 Os testes manuais podem ser realizados diretamente pelo Swagger UI, seguindo os passos abaixo:
 
 1. Executar a aplicação conforme as instruções de instalação e execução.
-2. Acessar a documentação em [Swagger UI](INSERIR LINK).
+2. Acessar a documentação em [Swagger UI](http://127.0.0.1:8000/docs).
 3. Selecionar a rota que deseja testar.
 4. Clicar no botão **Try it out**.
 5. Preencher os parâmetros ou o corpo da requisição, quando necessário.
 6. Clicar no botão **Execute**.
 7. Verificar o código HTTP e os dados retornados pela API.
 
-Para testar a criação de pedidos de doação, é necessário cadastrar previamente um usuário com o perfil de Recebedor e utilizar seu identificador na requisição.
+Para testar a criação de pedidos de doação, é necessário cadastrar previamente um usuário com o perfil de Recebedor e realizar o login na aplicação. As rotas relacionadas ao gerenciamento do próprio perfil também exigem que o usuário esteja autenticado.
 
 ### ⛵ Fluxo de navegação
 ```
