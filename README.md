@@ -73,15 +73,7 @@ ufca_ads_projeto_integrado_escola_reusar/
 ├── docs/
 │   └── exemplo-uso/                     # Prints do sistema usados neste README
 ├── src/
-<<<<<<< HEAD
 │   ├── main.py                          # Servidor FastAPI: todas as rotas da aplicação
-=======
-│   ├── main.py                          # Servidor 
-│   ├── __init__.py
-│   ├── teste.py
-FastAPI: todas as rotas da aplicação
-│   ├── index.html                       # Página inicial (landing)
->>>>>>> sarah-dev
 │   ├── config/
 │   │   ├── database.py                  # Onde o banco fica e como abrir a conexão
 │   │   └── schema.sql                   # Projeto físico: criação das tabelas em SQL
@@ -99,28 +91,6 @@ FastAPI: todas as rotas da aplicação
 │   │   ├── material_escolar.py
 │   │   ├── pedido_doacao.py
 │   │   └── pedido_material.py
-<<<<<<< HEAD
-│   └── static/                          # Front-end servido pelo FastAPI
-│       ├── index.html                   # Página inicial (landing)
-│       ├── paginas/                     # Demais telas da aplicação
-│       │   ├── login.html               # Login
-│       │   ├── cadastro.html            # Cadastro de usuário
-│       │   ├── lista-pedidos.html       # Feed geral de pedidos
-│       │   ├── meus-pedidos.html        # Pedidos do usuário logado
-│       │   ├── criacao-pedidos.html     # Criação de pedido de doação
-│       │   ├── detalhe-pedido.html      # Detalhe de um pedido
-│       │   └── perfil.html              # Perfil do usuário
-│       ├── css/
-│       │   ├── base.css                 # Estilos COMPARTILHADOS: reset, cabeçalho e rodapé
-│       │   ├── index.css                # Estilos da landing
-│       │   ├── login-cadastro.css       # Estilos das telas de login e cadastro
-│       │   ├── pedidos.css              # Estilos das telas de pedidos
-│       │   ├── detalhe-criacao-pedidos.css # Estilos do detalhe e da criação de pedido
-│       │   └── perfil.css               # Estilos da tela de perfil
-│       └── imgs/                        # Logo e ilustrações
-└── tests/                               # Testes automatizados (pytest)
-    └── test_seguranca.py                # Testes do hash e verificação de senha
-=======
 │   ├── paginas/                         # Demais telas da aplicação
 │   │   ├── login.html                   # Login
 │   │   ├── cadastro.html                # Cadastro de usuário
@@ -140,7 +110,6 @@ FastAPI: todas as rotas da aplicação
 ├── tests/
 │   ├── __init__.py
 │   └── test_seguranca.py                # Testes automatizados de segurança
->>>>>>> sarah-dev
 ```
 
 ### 🧱 Organização em camadas
